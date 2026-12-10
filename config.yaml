@@ -58,22 +58,31 @@ ocr:
   min_page_confidence: 0.80
 
 models:                     # Gemini replaces self-hosted Qwen and Claude Sonnet
-  provider: gemini               # gemini-3.1-pro is not offered on this key (checked 2026-12-10)
+  provider: gemini
   api_key_env: GEMINI_API_KEY
+  # Checked 2026-12-10: gemini-3.1-pro is not offered on this key and gemini-2.5-pro returns 404
+  # for new users, so every role uses gemini-3.8-flash; "stronger model" = same model, thinking high.
   embedding: gemini-embedding-001
   embedding_dims: 768
-  classifier: gemini-3.8-flash
-  extractor: gemini-3.8-flash
-  extractor_retry: gemini-2.5-pro
-  planner: gemini-3.8-flash
-  schema_agent: gemini-2.5-pro
-  answer_writer: gemini-2.5-pro
-  batch: true                # use Gemini batch mode for extraction
+  classifier: {model: gemini-3.8-flash, thinking: low}
+  extractor: {model: gemini-3.8-flash, thinking: low}
+  extractor_retry: {model: gemini-3.8-flash, thinking: high}
+  planner: {model: gemini-3.8-flash, thinking: low}
+  schema_agent: {model: gemini-3.8-flash, thinking: high}
+  answer_writer: {model: gemini-3.8-flash, thinking: high}
+  concurrency: 12            # parallel API calls
+  max_retries: 6
+  pricing_usd_per_mtok:      # verify on ai.google.dev/gemini-api/docs/pricing; thinking billed as output
+    gemini-3.8-flash: {input: 0.75, output: 3.75}
+    gemini-embedding-001: {input: 0.15, output: 0.0}
 
 classify:
+  input_chars: 6000          # text embedded per document (path hidden)
+  knn_k: 15
   shortlist_k: 5
-  min_confidence: 0.6
-  pages_for_llm: 3
+  accept_share: 0.80         # kNN vote share above which the label is accepted with no LLM call (tuned on dev)
+  llm_min_confidence: 0.6
+  more_chars: 20000          # "LLM reads more pages" step
 
 extract:
   max_input_tokens_per_file: 30000

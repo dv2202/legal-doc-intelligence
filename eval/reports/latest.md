@@ -1,6 +1,6 @@
 # Prototype eval report
 
-Run at 2026-12-10 19:45
+Run at 2026-12-10 20:12
 
 ## Parsing
 
@@ -33,4 +33,26 @@ Run at 2026-12-10 19:45
 | twin:xml+pdf | 40 | 100.0% |
 
 - Twin check (PDF text vs XML/HTML text): mean CER 0.937 on 103 pairs; 79 pairs above 10%
+
+## Classification (path hidden)
+
+| Measure | Value |
+| --- | --- |
+| Files scored | 1254 |
+| Macro F1 | 0.833 |
+| Accuracy | 93.4% |
+| Sent to unknown queue | 24 |
+
+**Weakest kinds**
+
+| Kind | F1 |
+| --- | --- |
+| India Code statute | 0.000 |
+| India Code repealed act | 0.000 |
+| legislation (apgb) | 0.000 |
+| SEC exhibit 1: underwriting agreement | 0.000 |
+| legislation (mwa) | 0.333 |
+| India Code act amendment | 0.333 |
+| SEC exhibit 19: insider trading policy | 0.500 |
+| SEC exhibit 2: merger / acquisition agreement | 0.571 |
 
