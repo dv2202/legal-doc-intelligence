@@ -1,0 +1,241 @@
+doc_id,org,kind,field,gold_value,quote,page,notes
+raw/legislation/nia/2013/6/revised__data.xml,org_b,Act of the NI Assembly,,,,,fill one row per field
+raw/legislation/asp/2024/6/explanatory-notes__data.xml,org_a,Act of the Scottish Parliament,,,,,fill one row per field
+raw/legislation/asp/2013/3/document-pdf__asp_20130003_en.pdf,org_a,Act of the Scottish Parliament,,,,,fill one row per field
+raw/legislation/eudn/1980/533/document-pdf__eudn_19800533_adopted_en.pdf,org_b,EU Decision,,,,,fill one row per field
+raw/legislation/eudn/2010/442/original__data.xml,org_a,EU Decision,,,,,fill one row per field
+raw/legislation/eudn/2004/38/document-pdf__eudn_20040038_adopted_en.pdf,org_b,EU Decision,,,,,fill one row per field
+raw/legislation/eudn/2007/166/document-pdf-3__eudn_20070166_2008-02-28_en.pdf,org_a,EU Decision,,,,,fill one row per field
+raw/legislation/eudn/2009/428/revised__data.xml,org_b,EU Decision,,,,,fill one row per field
+raw/legislation/eudn/2018/1237/revised__data.xml,org_b,EU Decision,,,,,fill one row per field
+raw/legislation/eudr/1975/321/revised__data.xml,org_a,EU Directive,,,,,fill one row per field
+raw/legislation/eudr/2004/26/original__data.xml,org_a,EU Directive,,,,,fill one row per field
+raw/legislation/eudr/2014/1/original__data.xml,org_b,EU Directive,,,,,fill one row per field
+raw/legislation/eudr/1992/112/document-pdf-5__eudrcs_19920112_en_001.pdf,org_a,EU Directive,,,,,fill one row per field
+raw/legislation/eur/1974/786/document-pdf__eur_19740786_adopted_en.pdf,org_a,EU Regulation,,,,,fill one row per field
+raw/legislation/eur/2013/312/revised__data.xml,org_b,EU Regulation,,,,,fill one row per field
+raw/legislation/eur/1998/408/document-pdf__eur_19980408_adopted_en.pdf,org_b,EU Regulation,,,,,fill one row per field
+raw/legislation/eur/2017/1443/revised__data.xml,org_b,EU Regulation,,,,,fill one row per field
+raw/legislation/eur/1989/1051/document-pdf__eur_19891051_adopted_en.pdf,org_b,EU Regulation,,,,,fill one row per field
+raw/legislation/eur/2006/1509/revised__data.xml,org_a,EU Regulation,,,,,fill one row per field
+raw/egazette/2021/226904.pdf,org_a,Gazette of India notification,,,,,fill one row per field
+raw/egazette/2025/267958.pdf,org_a,Gazette of India notification,,,,,fill one row per field
+raw/egazette/2019/200301.pdf,org_b,Gazette of India notification,,,,,fill one row per field
+raw/egazette/2021/231881.pdf,org_a,Gazette of India notification,,,,,fill one row per field
+raw/egazette/2016/173374.pdf,org_a,Gazette of India notification,,,,,fill one row per field
+raw/egazette/2023/249311.pdf,org_b,Gazette of India notification,,,,,fill one row per field
+raw/indiacode/west-bengal/act/614735/act35.pdf,org_a,India Code act,,,,,fill one row per field
+raw/indiacode/west-bengal/act/615074/117.pdf,org_a,India Code act,,,,,fill one row per field
+raw/indiacode/chhattisgarh/act/548879/the-chhattisgarh-appropriation-no-2-act-2005-no-3-of-2005-date-24-03-2004.pdf,org_a,India Code act,,,,,fill one row per field
+raw/indiacode/karnataka/act/563942/24-of-2012-e.pdf,org_a,India Code act,,,,,fill one row per field
+raw/indiacode/maharashtra/act/567736/the-maharashtra-fisheries-act-1960.pdf,org_a,India Code act,,,,,fill one row per field
+raw/indiacode/himachal-pradesh/act/556659/the-himachal-pradesh-passengers-and-goods-taxation-act-1955.pdf,org_b,India Code act,,,,,fill one row per field
+raw/indiacode/central/act_amendment/616715/1984-64.pdf,org_a,India Code act amendment,,,,,fill one row per field
+raw/indiacode/central/central_ordinance/617818/21.pdf,org_a,India Code central ordinance,,,,,fill one row per field
+raw/indiacode/central/central_ordinance/617445/1956-7.pdf,org_a,India Code central ordinance,,,,,fill one row per field
+raw/indiacode/central/central_ordinance/617516/12.pdf,org_a,India Code central ordinance,,,,,fill one row per field
+raw/indiacode/central/circular/497362/circular-cgst-117.pdf,org_a,India Code circular,,,,,fill one row per field
+raw/indiacode/central/circular/497586/604-01-cx.pdf,org_a,India Code circular,,,,,fill one row per field
+raw/indiacode/rajasthan/circular/588455/circular-5.pdf,org_b,India Code circular,,,,,fill one row per field
+raw/indiacode/chhattisgarh/circular/549178/mukhymantree-badi-bans-yojna-703-date-04-10-2017-5.pdf,org_b,India Code circular,,,,,fill one row per field
+raw/indiacode/tripura/notification/601046/vat-notf-38.pdf,org_a,India Code notification,,,,,fill one row per field
+raw/indiacode/central/notification/504588/25-05-2021.pdf,org_a,India Code notification,,,,,fill one row per field
+raw/indiacode/west-bengal/notification/616017/29.pdf,org_a,India Code notification,,,,,fill one row per field
+raw/indiacode/madhya-pradesh/notification/566566/437-notification-no-f-a-3-33-2017-1-v-72-bhopal-d-sw.pdf,org_b,India Code notification,,,,,fill one row per field
+raw/indiacode/karnataka/notification/564116/police-act-3.pdf,org_b,India Code notification,,,,,fill one row per field
+raw/indiacode/central/notification/504173/3700-dt-21-09-2017.pdf,org_a,India Code notification,,,,,fill one row per field
+raw/indiacode/tripura/order/601251/mrp-based-ad-valorem-fl.pdf,org_a,India Code order,,,,,fill one row per field
+raw/indiacode/central/order/505643/removal.pdf,org_a,India Code order,,,,,fill one row per field
+raw/indiacode/haryana/ordinance/556364/ordinance-on-eligibility-and-enrolment-of-students.pdf,org_a,India Code ordinance,,,,,fill one row per field
+raw/indiacode/rajasthan/ordinance/589321/public-gambling-ordinance-1949.pdf,org_a,India Code ordinance,,,,,fill one row per field
+raw/indiacode/arunachal-pradesh/ordinance/493365/legislature-disqualifiction.pdf,org_a,India Code ordinance,,,,,fill one row per field
+raw/indiacode/central/ordinance/505953/dr-harisingh-gour-vv-oridinances-no-8-9-12-13-15-16-19-20-21-24-25-26-27-28-29-30-31-32-33-34-35-36-37-38-40-41-43-44-45.pdf,org_a,India Code ordinance,,,,,fill one row per field
+raw/indiacode/madhya-pradesh/ordinance/567052/21-doctor-of-philosophy.pdf,org_b,India Code ordinance,,,,,fill one row per field
+raw/indiacode/central/regulation/506169/wdra-officers-and-employees-regulations-2016.pdf,org_b,India Code regulation,,,,,fill one row per field
+raw/indiacode/central/regulation_art240/618085/1961-6.pdf,org_b,India Code regulation art240,,,,,fill one row per field
+raw/indiacode/central/regulation_art240/618209/1990-4.pdf,org_b,India Code regulation art240,,,,,fill one row per field
+raw/indiacode/central/repealed_act/489026/a1885-19.pdf,org_b,India Code repealed act,,,,,fill one row per field
+raw/indiacode/central/repealed_act/490210/a1948-4.pdf,org_a,India Code repealed act,,,,,fill one row per field
+raw/indiacode/central/repealed_act/492172/a2009-47.pdf,org_a,India Code repealed act,,,,,fill one row per field
+raw/indiacode/central/repealed_act/490933/a1965-32.pdf,org_a,India Code repealed act,,,,,fill one row per field
+raw/indiacode/central/repealed_act/491036/a1969-46.pdf,org_b,India Code repealed act,,,,,fill one row per field
+raw/indiacode/central/repealed_act/489517/a1920-20.pdf,org_a,India Code repealed act,,,,,fill one row per field
+raw/indiacode/central/rule/510060/gsr-160-dated-01-04-1988.pdf,org_a,India Code rule,,,,,fill one row per field
+raw/indiacode/karnataka/rule/564434/05-of-1957-rules-e-travelling.pdf,org_b,India Code rule,,,,,fill one row per field
+raw/indiacode/punjab/rule/587775/10-gsr22-pa5-2017-s164-amd-1-2017-tax.pdf,org_a,India Code rule,,,,,fill one row per field
+raw/indiacode/rajasthan/rule/589405/the-rajasthan-air-amendment-rules-1995.pdf,org_b,India Code rule,,,,,fill one row per field
+raw/indiacode/tamil-nadu/rule/597575/go-rd-260-99-pg055.pdf,org_a,India Code rule,,,,,fill one row per field
+raw/indiacode/punjab/rule/587788/punjab-sweets-manufacture-rules-1955.pdf,org_b,India Code rule,,,,,fill one row per field
+raw/indiacode/madhya-pradesh/statute/567609/11-gathit-samitiyan-ke-sadasyon-ko-dey-mandey-yatra-bhatta-marg-vyay-ke-niyam.pdf,org_a,India Code statute,,,,,fill one row per field
+raw/ecourts/hc/23_23/mphc_db_ind/2019/MPHC020241842018_1_2019-02-01.pdf,org_b,Indian High Court judgment / order,,,,,fill one row per field
+raw/ecourts/hc/21_11/cisnc/2020/ODHC010315472020_1_2020-06-29.pdf,org_b,Indian High Court judgment / order,,,,,fill one row per field
+raw/ecourts/hc/1_12/jammuhc/2025/JKHC020089512017_1_2025-04-29.pdf,org_b,Indian High Court judgment / order,,,,,fill one row per field
+raw/ecourts/hc/21_11/cisnc/2024/ODHC010860562023_1_2024-01-08.pdf,org_b,Indian High Court judgment / order,,,,,fill one row per field
+raw/ecourts/hc/10_8/patnahcucisdb94/2015/BRHC010765522015_1_2015-11-10.pdf,org_a,Indian High Court judgment / order,,,,,fill one row per field
+raw/ecourts/hc/23_23/mphc_db_ind/2023/MPHC020037292021_1_2023-04-01.pdf,org_a,Indian High Court judgment / order,,,,,fill one row per field
+raw/legislation/nisro/1939/88/document-pdf__nisro_19390088_en.pdf,org_a,NI Statutory Rule and Order,,,,,fill one row per field
+raw/legislation/nisr/2000/42/original__data.xml,org_b,Northern Ireland Statutory Rule,,,,,fill one row per field
+raw/legislation/nisr/2017/30/document-pdf__nisr_20170030_en.pdf,org_b,Northern Ireland Statutory Rule,,,,,fill one row per field
+raw/legislation/nisr/2014/44/original__data.xml,org_a,Northern Ireland Statutory Rule,,,,,fill one row per field
+raw/legislation/nisr/2011/334/document-pdf__nisr_20110334_en.pdf,org_a,Northern Ireland Statutory Rule,,,,,fill one row per field
+raw/edgar/10-K/0000883476/0001193125-05-066753/10.20/package.htm,org_b,SEC exhibit 10: material contract,,,,,fill one row per field
+raw/edgar/8-K/0001103121/0001193125-04-175429/10.3/package.htm,org_a,SEC exhibit 10: material contract,,,,,fill one row per field
+raw/edgar/10-K/0001129650/0000950129-04-002085/10.45/package.htm,org_a,SEC exhibit 10: material contract,,,,,fill one row per field
+raw/edgar/10-Q/0000896159/0000902561-01-500053/10.2/package.htm,org_b,SEC exhibit 10: material contract,,,,,fill one row per field
+raw/edgar/S-4-A/0001104358/0000950123-07-013835/10.3/package.htm,org_b,SEC exhibit 10: material contract,,,,,fill one row per field
+raw/edgar/10-Q/0000943452/0001193125-06-107416/10.4/package.htm,org_a,SEC exhibit 10: material contract,,,,,fill one row per field
+raw/edgar/10-K/0001379377/0001213900-08-002500/14/package.htm,org_a,SEC exhibit 14: code of ethics,,,,,fill one row per field
+raw/edgar/10-K/0000889609/0001019687-06-000537/14/package.htm,org_b,SEC exhibit 14: code of ethics,,,,,fill one row per field
+raw/edgar/S-1-A/0001705771/0001213900-17-009555/14/package.htm,org_b,SEC exhibit 14: code of ethics,,,,,fill one row per field
+raw/edgar/S-1-A/0001666267/0001213900-18-005883/14.2/package.htm,org_b,SEC exhibit 14: code of ethics,,,,,fill one row per field
+raw/edgar/10-K/0001410098/0001013762-25-001852/19.1/package.htm,org_a,SEC exhibit 19: insider trading policy,,,,,fill one row per field
+raw/edgar/8-K/0000945212/0000945212-03-000014/19/package.htm,org_a,SEC exhibit 19: insider trading policy,,,,,fill one row per field
+raw/edgar/8-K/0001179550/0000950133-04-003599/19.5/package.htm,org_a,SEC exhibit 19: insider trading policy,,,,,fill one row per field
+raw/edgar/10-Q/0001418780/0001286345-12-000047/1/package.htm,org_a,SEC exhibit 1: underwriting agreement,,,,,fill one row per field
+raw/edgar/S-1-A/0001349929/0001193125-12-175594/1.1/package.htm,org_a,SEC exhibit 1: underwriting agreement,,,,,fill one row per field
+raw/edgar/S-1-A/0001525769/0001193125-15-200116/1.1/package.htm,org_a,SEC exhibit 1: underwriting agreement,,,,,fill one row per field
+raw/edgar/8-K/0001501134/0001193125-21-150240/1.1/package.htm,org_b,SEC exhibit 1: underwriting agreement,,,,,fill one row per field
+raw/edgar/S-1-A/0001429664/0001193125-11-199051/1.1/package.htm,org_b,SEC exhibit 1: underwriting agreement,,,,,fill one row per field
+raw/edgar/10-Q/0000919482/0000914039-02-000233/1.1/package.htm,org_a,SEC exhibit 1: underwriting agreement,,,,,fill one row per field
+raw/edgar/8-K/0001315255/0001315255-16-000228/23.1/package.htm,org_a,SEC exhibit 23: consent of expert,,,,,fill one row per field
+raw/edgar/S-3/0001616543/0001104659-23-089848/23.1/package.htm,org_b,SEC exhibit 23: consent of expert,,,,,fill one row per field
+raw/edgar/10-K/0000058361/0001193125-06-253473/23/package.htm,org_a,SEC exhibit 23: consent of expert,,,,,fill one row per field
+raw/edgar/8-K/0000916457/0001095811-01-501379/23.1/package.htm,org_b,SEC exhibit 23: consent of expert,,,,,fill one row per field
+raw/edgar/S-3-A/0000110621/0000950152-02-001667/23.2/package.htm,org_b,SEC exhibit 23: consent of expert,,,,,fill one row per field
+raw/edgar/S-4/0001325945/0001193125-05-231927/23.1/package.htm,org_a,SEC exhibit 23: consent of expert,,,,,fill one row per field
+raw/edgar/10-K/0000818969/0001193125-08-043265/24.0/package.htm,org_b,SEC exhibit 24: power of attorney,,,,,fill one row per field
+raw/edgar/8-K/0000769591/0001140377-02-000089/2/package.htm,org_a,SEC exhibit 2: merger / acquisition agreement,,,,,fill one row per field
+raw/edgar/S-1-A/0001328910/0001047469-05-025101/2.1/package.htm,org_b,SEC exhibit 2: merger / acquisition agreement,,,,,fill one row per field
+raw/edgar/8-K/0000846931/0001193125-13-140571/2.1/package.htm,org_b,SEC exhibit 2: merger / acquisition agreement,,,,,fill one row per field
+raw/edgar/8-K/0001169770/0001193125-17-111846/2.1/package.htm,org_a,SEC exhibit 2: merger / acquisition agreement,,,,,fill one row per field
+raw/edgar/8-K/0001044566/0000950123-11-037563/2.1/package.htm,org_a,SEC exhibit 2: merger / acquisition agreement,,,,,fill one row per field
+raw/edgar/S-4-A/0001104358/0000950123-07-013835/3.7/package.htm,org_b,SEC exhibit 3: charter / bylaws,,,,,fill one row per field
+raw/edgar/S-4/0001014022/0000950144-04-002915/3.24/package.htm,org_a,SEC exhibit 3: charter / bylaws,,,,,fill one row per field
+raw/edgar/S-4-A/0001104358/0000950123-07-013835/3.30/package.htm,org_b,SEC exhibit 3: charter / bylaws,,,,,fill one row per field
+raw/edgar/S-4/0001277734/0001047469-11-008231/3.213/package.htm,org_b,SEC exhibit 3: charter / bylaws,,,,,fill one row per field
+raw/edgar/S-4/0001277614/0001047469-11-008231/3.136/package.htm,org_b,SEC exhibit 3: charter / bylaws,,,,,fill one row per field
+raw/edgar/S-1-A/0001606268/0001193125-14-253831/3.2/package.htm,org_a,SEC exhibit 3: charter / bylaws,,,,,fill one row per field
+raw/edgar/8-K/0000277948/0001193125-25-050848/4.1/package.htm,org_b,"SEC exhibit 4: instrument defining rights (indenture, notes)",,,,,fill one row per field
+raw/edgar/10-K/0001090425/0001193125-13-084458/4.F.8/package.htm,org_b,"SEC exhibit 4: instrument defining rights (indenture, notes)",,,,,fill one row per field
+raw/edgar/S-3/0001027838/0001047469-17-005364/4.7/package.htm,org_a,"SEC exhibit 4: instrument defining rights (indenture, notes)",,,,,fill one row per field
+raw/edgar/8-K/0001001039/0001104659-15-065470/4.1/package.htm,org_a,"SEC exhibit 4: instrument defining rights (indenture, notes)",,,,,fill one row per field
+raw/edgar/10-K/0001070423/0001070423-21-000008/4.19/package.htm,org_b,"SEC exhibit 4: instrument defining rights (indenture, notes)",,,,,fill one row per field
+raw/edgar/10-K/0000908837/0001193125-08-059690/4.0/package.htm,org_a,"SEC exhibit 4: instrument defining rights (indenture, notes)",,,,,fill one row per field
+raw/edgar/S-3/0000912183/0000912057-00-004420/5/package.htm,org_b,SEC exhibit 5: legal opinion,,,,,fill one row per field
+raw/edgar/S-1/0001418912/0001398816-08-000052/5/package.htm,org_b,SEC exhibit 5: legal opinion,,,,,fill one row per field
+raw/edgar/8-K/0000008192/0001571049-14-004143/5.1/package.htm,org_b,SEC exhibit 5: legal opinion,,,,,fill one row per field
+raw/edgar/S-1/0001424280/0001424280-08-000005/5.1/package.htm,org_b,SEC exhibit 5: legal opinion,,,,,fill one row per field
+raw/edgar/8-K/0001588972/0001193125-22-303929/5.1/package.htm,org_a,SEC exhibit 5: legal opinion,,,,,fill one row per field
+raw/edgar/8-K/0001611702/0001611702-16-000211/5.1/package.htm,org_a,SEC exhibit 5: legal opinion,,,,,fill one row per field
+raw/edgar/8-K/0000039263/0000039263-05-000048/99/package.htm,org_a,SEC exhibit 99: press release / other exhibit,,,,,fill one row per field
+raw/edgar/8-K/0000091767/0000091767-24-000052/99.4/package.htm,org_b,SEC exhibit 99: press release / other exhibit,,,,,fill one row per field
+raw/edgar/6-K/0001648636/0001493152-24-026171/99.4/package.htm,org_a,SEC exhibit 99: press release / other exhibit,,,,,fill one row per field
+raw/edgar/8-K/0000945394/0001104659-13-060116/99.1/package.htm,org_b,SEC exhibit 99: press release / other exhibit,,,,,fill one row per field
+raw/edgar/8-K/0001793165/0001539497-19-002325/99.3/package.htm,org_a,SEC exhibit 99: press release / other exhibit,,,,,fill one row per field
+raw/edgar/8-K/0000702325/0000702325-07-000092/99/package.htm,org_a,SEC exhibit 99: press release / other exhibit,,,,,fill one row per field
+raw/edgar/S-1/0001134538/0000950130-01-500748/9.1/package.htm,org_a,SEC exhibit 9: voting trust agreement,,,,,fill one row per field
+raw/edgar/10-K/0000930236/0000950149-03-000744/9.1.1/package.htm,org_a,SEC exhibit 9: voting trust agreement,,,,,fill one row per field
+raw/legislation/ssi/2006/284/print-version__ssi_20060284_en.pdf,org_a,Scottish Statutory Instrument,,,,,fill one row per field
+raw/legislation/ssi/2009/155/revised__data.xml,org_a,Scottish Statutory Instrument,,,,,fill one row per field
+raw/legislation/ssi/2018/350/revised__data.xml,org_a,Scottish Statutory Instrument,,,,,fill one row per field
+raw/legislation/ssi/2014/336/document-pdf__ssi_20140336_en.pdf,org_a,Scottish Statutory Instrument,,,,,fill one row per field
+raw/legislation/ssi/2011/334/original__data.xml,org_a,Scottish Statutory Instrument,,,,,fill one row per field
+raw/legislation/ssi/2001/472/print-version__ssi_20010472_en.pdf,org_b,Scottish Statutory Instrument,,,,,fill one row per field
+raw/legislation/ukpga/1965/8/document-pdf__ukpga_19650008_en.pdf,org_b,UK Public General Act,,,,,fill one row per field
+raw/legislation/ukpga/2006/22/print-version__ukpga_20060022_en.pdf,org_b,UK Public General Act,,,,,fill one row per field
+raw/legislation/ukpga/Geo4/1-2/16/document-pdf__ukpga_18210016_en.pdf,org_a,UK Public General Act,,,,,fill one row per field
+raw/legislation/ukpga/1965/21/document-pdf__ukpga_19650021_en.pdf,org_a,UK Public General Act,,,,,fill one row per field
+raw/legislation/ukpga/2014/30/revised__data.xml,org_a,UK Public General Act,,,,,fill one row per field
+raw/legislation/uksi/2015/1574/revised__data.xml,org_b,UK Statutory Instrument,,,,,fill one row per field
+raw/legislation/uksi/2000/174/original__data.xml,org_b,UK Statutory Instrument,,,,,fill one row per field
+raw/legislation/uksi/2023/1000/original__data.xml,org_b,UK Statutory Instrument,,,,,fill one row per field
+raw/legislation/uksi/1975/852/document-pdf__uksi_19750852_en.pdf,org_a,UK Statutory Instrument,,,,,fill one row per field
+raw/legislation/uksi/2022/792/original__data.xml,org_b,UK Statutory Instrument,,,,,fill one row per field
+raw/legislation/uksi/2023/514/original__data.xml,org_a,UK Statutory Instrument,,,,,fill one row per field
+raw/uksc/cases/uksc-2022-0147/judgment-html__page.html,org_b,UK Supreme Court judgment,,,,,fill one row per field
+raw/uksc/cases/uksc-2024-0015/judgment-html__page.html,org_b,UK Supreme Court judgment,,,,,fill one row per field
+raw/uksc/cases/uksc-2025-0067/judgment-html__page.html,org_a,UK Supreme Court judgment,,,,,fill one row per field
+raw/uksc/cases/uksc-2025-0170/judgment-html__page.html,org_a,UK Supreme Court judgment,,,,,fill one row per field
+raw/uksc/cases/uksc-2022-0019/judgment-html__page.html,org_a,UK Supreme Court judgment,,,,,fill one row per field
+raw/uksc/cases/uksc-2025-0070/judgment-html__page.html,org_a,UK Supreme Court judgment,,,,,fill one row per field
+raw/swarb/as153632004-unreported-ait-6-dec-2006.json,org_b,UK case law summary (swarb),,,,,fill one row per field
+raw/swarb/no1-deansgate-deansgate-manchester-northern-manchester-no-fault-right-to-manage-lvt-10-apr-2012.json,org_b,UK case law summary (swarb),,,,,fill one row per field
+raw/swarb/nursing-and-midwifery-council-regina-on-the-application-of-v-raji-admn-9-dec-2010.json,org_a,UK case law summary (swarb),,,,,fill one row per field
+raw/swarb/lupofresh-ltd-v-sapporo-breweries-ltd-ca-25-jul-2013.json,org_a,UK case law summary (swarb),,,,,fill one row per field
+raw/swarb/va479372008-unreported-ait-10-jun-2009.json,org_b,UK case law summary (swarb),,,,,fill one row per field
+raw/swarb/actavis-group-ptc-ehf-and-another-v-teva-uk-ltd-and-others-ca-1-nov-2017.json,org_a,UK case law summary (swarb),,,,,fill one row per field
+raw/uksc/cases/uksc-2025-0144/written-case-intervener-6__Optis_v_Apple_Intervener_Tunstall_c679b17b8c.pdf,org_b,UKSC written case / statement of facts,,,,,fill one row per field
+raw/govinfo/CFR/2008/CFR-2008-title41-vol1/package.pdf,org_a,US Code of Federal Regulations volume,,,,,fill one row per field
+raw/govinfo/CFR/2000/CFR-2000-title12-vol3/package.pdf,org_b,US Code of Federal Regulations volume,,,,,fill one row per field
+raw/govinfo/CFR/2008/CFR-2008-title5-vol2/package.pdf,org_a,US Code of Federal Regulations volume,,,,,fill one row per field
+raw/govinfo/CFR/2000/CFR-2000-title9-vol2/package.pdf,org_a,US Code of Federal Regulations volume,,,,,fill one row per field
+raw/govinfo/CFR/2000/CFR-2000-title27-vol2/package.pdf,org_b,US Code of Federal Regulations volume,,,,,fill one row per field
+raw/govinfo/CFR/2025/CFR-2025-title17-vol5/package.pdf,org_a,US Code of Federal Regulations volume,,,,,fill one row per field
+raw/govinfo/USCODE/2001/USCODE-2001-title37/package.pdf,org_a,US Code title,,,,,fill one row per field
+raw/govinfo/USCODE/2021/USCODE-2021-title34/package.pdf,org_a,US Code title,,,,,fill one row per field
+raw/govinfo/USCODE/2021/USCODE-2021-title18/package.pdf,org_a,US Code title,,,,,fill one row per field
+raw/govinfo/USCODE/1995/USCODE-1995-title40/package.pdf,org_a,US Code title,,,,,fill one row per field
+raw/govinfo/FR/2013/FR-2013-02-06/package.pdf,org_b,US Federal Register daily issue,,,,,fill one row per field
+raw/govinfo/FR/1951/FR-1951-08-02/package.pdf,org_a,US Federal Register daily issue,,,,,fill one row per field
+raw/govinfo/FR/2006/FR-2006-05-02/package.pdf,org_b,US Federal Register daily issue,,,,,fill one row per field
+raw/govinfo/FR/1965/FR-1965-06-22/package.pdf,org_b,US Federal Register daily issue,,,,,fill one row per field
+raw/govinfo/FR/1959/FR-1959-01-01/package.pdf,org_a,US Federal Register daily issue,,,,,fill one row per field
+raw/govinfo/FR/1973/FR-1973-02-15/package.pdf,org_a,US Federal Register daily issue,,,,,fill one row per field
+raw/govinfo/PLAW/2013/PLAW-113publ15/package.pdf,org_a,US Public Law,,,,,fill one row per field
+raw/govinfo/PLAW/2018/PLAW-115publ275/package.pdf,org_a,US Public Law,,,,,fill one row per field
+raw/govinfo/PLAW/2022/PLAW-117publ194/package.pdf,org_a,US Public Law,,,,,fill one row per field
+raw/govinfo/PLAW/2005/PLAW-109publ138/package.pdf,org_a,US Public Law,,,,,fill one row per field
+raw/govinfo/PLAW/2005/PLAW-109publ79/package.pdf,org_b,US Public Law,,,,,fill one row per field
+raw/govinfo/PLAW/2018/PLAW-115publ281/package.pdf,org_b,US Public Law,,,,,fill one row per field
+raw/scotus/boundvolumes/558bv.pdf,org_b,US Supreme Court bound volume,,,,,fill one row per field
+raw/scotus/boundvolumes/529bv.pdf,org_a,US Supreme Court bound volume,,,,,fill one row per field
+raw/scotus/boundvolumes/548bv.pdf,org_b,US Supreme Court bound volume,,,,,fill one row per field
+raw/scotus/boundvolumes/520bv.pdf,org_a,US Supreme Court bound volume,,,,,fill one row per field
+raw/scotus/boundvolumes/540bv.pdf,org_a,US Supreme Court bound volume,,,,,fill one row per field
+raw/scotus/boundvolumes/561BV.pdf,org_a,US Supreme Court bound volume,,,,,fill one row per field
+raw/scotus/slipopinion/24/604us1r01_2dq3.pdf,org_b,US Supreme Court slip opinion,,,,,fill one row per field
+raw/scotus/slipopinion/25/24-983_c07d.pdf,org_b,US Supreme Court slip opinion,,,,,fill one row per field
+raw/scotus/slipopinion/24/605us1r29_bp7c.pdf,org_b,US Supreme Court slip opinion,,,,,fill one row per field
+raw/scotus/slipopinion/20/594us1r53_0pm1.pdf,org_b,US Supreme Court slip opinion,,,,,fill one row per field
+raw/scotus/slipopinion/21/596us1r34_c9dh.pdf,org_a,US Supreme Court slip opinion,,,,,fill one row per field
+raw/scotus/slipopinion/24/605us1r36_4f14.pdf,org_b,US Supreme Court slip opinion,,,,,fill one row per field
+raw/govinfo/USCOURTS/2025/USCOURTS-ohsd-1_96-cv-00353/package.zip,org_b,US federal court opinion package,,,,,fill one row per field
+raw/govinfo/USCOURTS/2025/USCOURTS-nywd-1_23-cv-01325/package.zip,org_a,US federal court opinion package,,,,,fill one row per field
+raw/govinfo/USCOURTS/2009/USCOURTS-ndd-4_09-cv-00016/package.zip,org_a,US federal court opinion package,,,,,fill one row per field
+raw/govinfo/USCOURTS/2025/USCOURTS-ohsd-1_96-cv-00513/package.zip,org_b,US federal court opinion package,,,,,fill one row per field
+raw/govinfo/USCOURTS/2025/USCOURTS-mnd-0_23-cv-02092/package.zip,org_a,US federal court opinion package,,,,,fill one row per field
+raw/govinfo/USCOURTS/2025/USCOURTS-ohsd-2_24-cv-04302/package.pdf,org_a,US federal court opinion package,,,,,fill one row per field
+raw/legislation/wsi/2022/566/original__data.xml,org_a,Welsh Statutory Instrument,,,,,fill one row per field
+raw/legislation/wsi/2011/94/revised__data.xml,org_b,Welsh Statutory Instrument,,,,,fill one row per field
+raw/legislation/wsi/2011/658/document-pdf__wsi_20110658_mi.pdf,org_a,Welsh Statutory Instrument,,,,,fill one row per field
+raw/legislation/wsi/2025/692/revised__data.xml,org_a,Welsh Statutory Instrument,,,,,fill one row per field
+raw/legislation/wsi/2021/578/document-pdf__wsi_20210578_en.pdf,org_a,Welsh Statutory Instrument,,,,,fill one row per field
+raw/legislation/wsi/2006/2822/original__data.xml,org_b,Welsh Statutory Instrument,,,,,fill one row per field
+raw/legislation/aep/Ja2/1/19/original__data.xml,org_a,legislation (aep),,,,,fill one row per field
+raw/legislation/anaw/2017/4/revised__data.xml,org_a,legislation (anaw),,,,,fill one row per field
+raw/legislation/anaw/2017/1/explanatory-notes__data.xml,org_b,legislation (anaw),,,,,fill one row per field
+raw/legislation/aosp/1621/6/revised__data.xml,org_a,legislation (aosp),,,,,fill one row per field
+raw/legislation/aosp/1681/85/revised__data.xml,org_a,legislation (aosp),,,,,fill one row per field
+raw/legislation/apgb/Geo3/34/98/document-pdf__apgb_17940098_en.pdf,org_a,legislation (apgb),,,,,fill one row per field
+raw/legislation/apgb/Geo3/8/27/document-pdf__apgb_17680027_en.pdf,org_a,legislation (apgb),,,,,fill one row per field
+raw/legislation/apgb/Geo3/3/51/document-pdf__apgb_17630051_en.pdf,org_a,legislation (apgb),,,,,fill one row per field
+raw/legislation/apgb/Geo3/6/40/revised__data.xml,org_b,legislation (apgb),,,,,fill one row per field
+raw/legislation/apgb/Geo3/13/74/document-pdf__apgb_17720074_en.pdf,org_a,legislation (apgb),,,,,fill one row per field
+raw/legislation/apgb/Geo3/38/8/document-pdf__apgb_17970008_en.pdf,org_a,legislation (apgb),,,,,fill one row per field
+raw/legislation/apni/1933/14/revised__data.xml,org_b,legislation (apni),,,,,fill one row per field
+raw/legislation/apni/1963/5/revised__data.xml,org_a,legislation (apni),,,,,fill one row per field
+raw/legislation/asc/2023/4/document-pdf-2__asc_20230004_en.pdf,org_b,legislation (asc),,,,,fill one row per field
+raw/legislation/mwa/2010/1/explanatory-notes-5__mwaen_20100001_we.pdf,org_a,legislation (mwa),,,,,fill one row per field
+raw/legislation/mwa/2010/5/order-in-council__mwaoic_20100005_en.pdf,org_a,legislation (mwa),,,,,fill one row per field
+raw/legislation/mwa/2010/8/revised__data.xml,org_b,legislation (mwa),,,,,fill one row per field
+raw/legislation/mwa/2010/3/order-in-council__mwaoic_20100003_en.pdf,org_a,legislation (mwa),,,,,fill one row per field
+raw/legislation/mwa/2011/6/explanatory-notes-5__mwaen_20110006_en.pdf,org_a,legislation (mwa),,,,,fill one row per field
+raw/legislation/nisi/1990/592/original__data.xml,org_b,legislation (nisi),,,,,fill one row per field
+raw/legislation/nisi/1994/429/original__data.xml,org_b,legislation (nisi),,,,,fill one row per field
+raw/legislation/nisi/2006/2955/original__data.xml,org_a,legislation (nisi),,,,,fill one row per field
+raw/legislation/ukci/2010/8/original__data.xml,org_a,legislation (ukci),,,,,fill one row per field
+raw/legislation/ukcm/2018/1/document-pdf__ukcm_20180001_en.pdf,org_b,legislation (ukcm),,,,,fill one row per field
+raw/legislation/ukcm/2018/4/document-pdf__ukcm_20180004_en.pdf,org_a,legislation (ukcm),,,,,fill one row per field
+raw/legislation/ukcm/2007/1/original__data.xml,org_a,legislation (ukcm),,,,,fill one row per field
+raw/legislation/ukcm/1970/3/document-pdf__ukcm_19700003_en.pdf,org_b,legislation (ukcm),,,,,fill one row per field
+raw/legislation/uksro/1894/726/document-pdf__uksro_18940726_en.pdf,org_a,legislation (uksro),,,,,fill one row per field

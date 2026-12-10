@@ -1,0 +1,89 @@
+# All thresholds, batch sizes and model names live here. Starting values; tune on the dev split only.
+
+pipeline_version: parse-1.0
+extraction_version: extract-1.0
+
+paths:
+  sample: data/sample_5000.csv
+  corpus_index: data/corpus_index.csv
+  presigned_urls: data/legal-corpus-100k-presigned-urls.csv   # secret: never print or log
+  out: out
+  # parsed JSON and raw cache go under $DATA_ROOT (from .env)
+
+postgres:
+  dsn_env: DATABASE_URL
+
+opensearch:
+  url_env: OPENSEARCH_URL
+  index: docs-v1
+  alias: docs-live
+
+source:                     # S3 via presigned URLs
+  workers: 16
+  timeout_s: 120
+  retries: 4
+  backoff_base_s: 2
+  cache_raw: ocr_only        # all | ocr_only | none  (links expire 2026-12-16 18:49 UTC)
+
+orchestrator:
+  child_run_size: 200        # files per child run (Distributed Map stand-in)
+  processes: 6
+  per_file_timeout_s: 300
+  per_file_max_mb: 2000
+
+intake:
+  zip_max_total_mb: 2000
+  zip_max_files: 5000
+  zip_max_depth: 2
+
+repair:
+  split_pages_over: 500      # split PDFs above this many pages
+
+parse_checks:
+  min_chars_per_page: 200
+  max_junk_ratio: 0.05
+  min_word_ratio: 0.70
+  twin_cer_max: 0.05
+
+ocr:
+  provider: mistral
+  model: mistral-ocr-latest   # verify current id when the key is bought
+  usd_per_1000_pages_batch: 2.0
+  min_page_confidence: 0.80
+
+models:                     # Gemini replaces self-hosted Qwen and Claude Sonnet
+  provider: gemini               # gemini-3.1-pro is not offered on this key (checked 2026-12-10)
+  api_key_env: GEMINI_API_KEY
+  embedding: gemini-embedding-001
+  embedding_dims: 768
+  classifier: gemini-3.8-flash
+  extractor: gemini-3.8-flash
+  extractor_retry: gemini-2.5-pro
+  planner: gemini-3.8-flash
+  schema_agent: gemini-2.5-pro
+  answer_writer: gemini-2.5-pro
+  batch: true                # use Gemini batch mode for extraction
+
+classify:
+  shortlist_k: 5
+  min_confidence: 0.6
+  pages_for_llm: 3
+
+extract:
+  max_input_tokens_per_file: 30000
+  quote_fuzzy_min: 90
+
+index:
+  child_tokens: 250
+  parent_tokens: 2000
+
+rag:
+  bm25_k: 50
+  vector_k: 50
+  rerank_top_n: 50
+  writer_top_n: 8
+  max_steps: 6
+  timeout_s: 60
+
+cost:
+  max_usd_per_run: 25.0      # hard stop for paid calls in one run

@@ -1,0 +1,26 @@
+[project]
+name = "conqr-prototype"
+version = "0.1.0"
+description = "Agentic document system over legal files: parse, metadata, RAG"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "pyyaml>=6",
+    "python-dotenv>=1",
+    "psycopg[binary,pool]>=3.2",
+    "opensearch-py>=2.7",
+    "httpx>=0.27",
+    "pymupdf>=1.24",
+    "pikepdf>=9",
+    "pypdfium2>=4.30",
+    "lxml>=5",
+    "beautifulsoup4>=4.12",
+    "markdownify>=0.13",
+    "rapidfuzz>=3",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "google-genai>=1.0",
+    "tenacity>=9",
+]
+
+[tool.uv]
+package = false

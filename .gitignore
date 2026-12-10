@@ -1,0 +1,9 @@
+data/legal-corpus-100k-presigned-urls.csv
+data/sample/
+data/download_manifest.csv
+out/
+.env
+.venv/
+__pycache__/
+*.part
+*.pyc
