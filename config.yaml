@@ -85,8 +85,16 @@ classify:
   more_chars: 20000          # "LLM reads more pages" step
 
 extract:
-  max_input_tokens_per_file: 30000
+  max_chars: 12000           # opening pages the extractor sees
+  tail_chars: 2500           # plus the end of the last page (signatures, dates)
   quote_fuzzy_min: 90
+
+schema_agent:
+  max_rounds: 5              # test_schema calls per run
+  max_turns: 40
+  test_files: 30             # unseen dev files per test
+  min_required_fill: 0.70    # publish rules: below this a person must approve
+  min_quote_found: 0.90
 
 index:
   child_tokens: 250

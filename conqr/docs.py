@@ -50,3 +50,9 @@ def head_tail(doc: dict, max_chars: int, tail_chars: int = 0) -> str:
         if last_n not in first_n_used:
             parts.append(f"[[page {last_n}]]\n{pg[last_n][-tail_chars:]}")
     return "\n".join(parts)
+
+
+def family_of(doc_id: str) -> str | None:
+    from .schemas import family_of_kind
+    r = sample_rows().get(doc_id)
+    return family_of_kind(r["kind"]) if r else None
