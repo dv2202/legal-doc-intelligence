@@ -184,3 +184,22 @@ CREATE TABLE IF NOT EXISTS cost_log (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS cost_log_stage_idx ON cost_log (stage);
+
+-- Latest Stage 1 outcome per file (parse_results.csv is exported from here).
+CREATE TABLE IF NOT EXISTS parse_results (
+    doc_id      TEXT PRIMARY KEY,
+    org_id      TEXT NOT NULL,
+    family      TEXT NOT NULL,
+    status      TEXT NOT NULL,                 -- pass | temporary_error | permanent_error | skipped
+    lane        TEXT,
+    real_type   TEXT,
+    is_primary  BOOLEAN NOT NULL,
+    n_pages     INT,
+    ocr_pages   INT,
+    n_blocks    INT,
+    n_chars     BIGINT,
+    error       TEXT,
+    run_id      TEXT,
+    ms          INT,
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);

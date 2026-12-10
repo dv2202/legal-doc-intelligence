@@ -100,6 +100,60 @@ def fetch(key: str, keep_copy: bool = False) -> Fetched:
     raise TemporaryError(last)
 
 
+def fetch_to_file(key: str, dest: Path) -> tuple[Path, str, bool]:
+    """Stream the file to dest (memory-safe for huge files). Returns (path, sha256, from_cache).
+
+    A verified copy in raw_cache is used instead of the network when present.
+    """
+    if key not in _urls():
+        raise PermanentError("no URL for key")
+    url, size = _urls()[key]
+    cp = cache_path(key)
+    if cp.exists() and cp.stat().st_size == size:
+        h = hashlib.sha256()
+        with open(cp, "rb") as f:
+            for b in iter(lambda: f.read(1 << 20), b""):
+                h.update(b)
+        return cp, h.hexdigest(), True
+
+    src = cfg()["source"]
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    last = "unknown"
+    for attempt in range(src["retries"]):
+        try:
+            h = hashlib.sha256()
+            n = 0
+            with _get_client().stream("GET", url) as r:
+                if r.status_code in (403, 404):
+                    raise PermanentError(f"http {r.status_code}")
+                if r.status_code >= 400:
+                    raise TemporaryError(f"http {r.status_code}")
+                with open(dest, "wb") as f:
+                    for b in r.iter_bytes(1 << 20):
+                        f.write(b)
+                        h.update(b)
+                        n += len(b)
+            if n != size:
+                raise TemporaryError(f"size {n} != {size}")
+            return dest, h.hexdigest(), False
+        except PermanentError:
+            raise
+        except (TemporaryError, httpx.HTTPError) as e:
+            last = e.args[0] if isinstance(e, TemporaryError) else type(e).__name__
+            time.sleep(src["backoff_base_s"] ** attempt)
+    raise TemporaryError(last)
+
+
+def keep_file(key: str, path: Path) -> Path:
+    """Move a fetched temp file into raw_cache (for files that need OCR later)."""
+    cp = cache_path(key)
+    if path == cp:
+        return cp
+    cp.parent.mkdir(parents=True, exist_ok=True)
+    path.replace(cp)
+    return cp
+
+
 def save_copy(key: str, data: bytes) -> Path:
     cp = cache_path(key)
     cp.parent.mkdir(parents=True, exist_ok=True)

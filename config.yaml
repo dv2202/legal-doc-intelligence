@@ -20,13 +20,15 @@ opensearch:
 
 source:                     # S3 via presigned URLs
   workers: 16
+  prefetch: 3                # files fetched ahead per child run
   timeout_s: 120
   retries: 4
   backoff_base_s: 2
   cache_raw: ocr_only        # all | ocr_only | none  (links expire 2026-12-16 18:49 UTC)
 
 orchestrator:
-  child_run_size: 200        # files per child run (Distributed Map stand-in)
+  child_run_size: 200        # files per child run (Distributed Map ItemBatcher)
+  tolerated_failure_pct: 10  # stop the run above this share of failed files (ToleratedFailurePercentage)
   processes: 6
   per_file_timeout_s: 300
   per_file_max_mb: 2000
@@ -43,6 +45,10 @@ parse_checks:
   min_chars_per_page: 200
   max_junk_ratio: 0.05
   min_word_ratio: 0.70
+  min_stopword_ratio: 0.04   # English pages below this are garbled font encodings...
+  garbled_max_word_ratio: 0.90  # ...unless most tokens still look like words (indexes, tables)...
+  garbled_min_odd_ratio: 0.02   # ...and few have ; { | ` inside them (legacy Hindi font encodings)
+  scan_image_cover: 0.5      # image share of a page above which a textless page is a scan
   twin_cer_max: 0.05
 
 ocr:
