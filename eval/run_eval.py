@@ -126,6 +126,15 @@ def score_extract(a, L):
                     for f, v in sorted(s['per_field'].items())])
         o = s['overall']
         L += ['', f"- Overall F1 {pct(o['f1'])} on {o['n']} labelled values", '']
+        # Fields the file's schema does not ask the model for (publisher-only fields such as cnr_number and
+        # form_type, or fields a type schema dropped) score 0 above by design. Shown separately here.
+        in_schema = {(m['doc_id'], f) for m in preds for f in m.get('fields', {})}
+        s2 = field_prf([(x['doc_id'], x['field'], x['value']) for x in silver
+                        if (x['doc_id'], x['field']) in in_schema], pred_rows)
+        o2 = s2['overall']
+        out_fields = sorted({x['field'] for x in silver if (x['doc_id'], x['field']) not in in_schema})
+        L += [f"- Overall F1 {pct(o2['f1'])} on the {o2['n']} labelled values whose field is in the file's schema"
+              f" (not in the schema: {', '.join(out_fields) or 'none'})", '']
     gold_path = a.gold or f'{a.cases}/extract_gold.csv'
     if os.path.exists(gold_path):
         gold = [(r['doc_id'], r['field'], r['gold_value']) for r in csv.DictReader(open(gold_path))
@@ -154,6 +163,7 @@ def score_rag(a, L, owner):
         return
     by_route = collections.defaultdict(lambda: collections.defaultdict(list))
     leaks, bad_cites, n_cites = 0, 0, 0
+    hand = {g['case_id']: g['right'] for g in jl(f'{a.cases}/rag_route2_grades.jsonl')}
     lat, cost = [], []
     for cid, c in cases.items():
         x = answers.get(cid)
@@ -189,7 +199,10 @@ def score_rag(a, L, owner):
             R['list_recall'].append(len(got & set(gold)) / max(1, len(gold)))
             R['list_precision'].append(len(got & set(gold)) / max(1, len(got)) if got else 0.0)
         if c['route'] == 'one_file' and c.get('gold_answer'):
-            R['answer_ok'].append(norm(c['gold_answer']) in norm(x.get('answer', '')))
+            if cid in hand:                      # free-text answers: a person's grade beats substring match
+                R['answer_ok'].append(hand[cid])
+            else:
+                R['answer_ok'].append(norm(c['gold_answer']) in norm(x.get('answer', '')))
         R['false_not_found'].append(nf)
         if x.get('latency_ms') is not None:
             lat.append(x['latency_ms'])
@@ -207,6 +220,8 @@ def score_rag(a, L, owner):
     L += table(['Route', 'Cases', 'Right route', 'Recall@10', 'nDCG@10', 'Answer right', 'List recall',
                 'List precision', 'Not-found right', 'Asked user', 'Wrong not-found'], rows)
     lat.sort()
+    if hand:
+        L += ['', f'- One-file "answer right" is hand-graded ({len(hand)} answers, eval/reports/rag_route2_handgrade.md); free-text answers fail a substring match.']
     L += ['', f'- **Org leaks (must be 0): {leaks}**',
           f'- Citations whose quote is not in the cited file: {bad_cites} of {n_cites}',
           f'- Latency p50 / p95: {lat[len(lat) // 2] if lat else "—"} / {lat[int(len(lat) * 0.95)] if lat else "—"} ms',

@@ -1,7 +1,7 @@
 # All thresholds, batch sizes and model names live here. Starting values; tune on the dev split only.
 
 pipeline_version: parse-1.0
-extraction_version: extract-1.0
+extraction_version: extract-1.1   # 1.1: list-field fix, templates v2, type layers
 
 paths:
   sample: data/sample_5000.csv
@@ -57,7 +57,7 @@ ocr:
   usd_per_1000_pages_batch: 2.0
   min_page_confidence: 0.80
 
-models:                     # Gemini replaces self-hosted Qwen and Claude Sonnet
+models:                     # Gemini stands in for the self-hosted and frontier models of the design
   provider: gemini
   api_key_env: GEMINI_API_KEY
   # Checked 2026-12-10: gemini-3.1-pro is not offered on this key and gemini-2.5-pro returns 404
@@ -70,11 +70,13 @@ models:                     # Gemini replaces self-hosted Qwen and Claude Sonnet
   planner: {model: gemini-3.8-flash, thinking: low}
   schema_agent: {model: gemini-3.8-flash, thinking: high}
   answer_writer: {model: gemini-3.8-flash, thinking: high}
-  concurrency: 12            # parallel API calls
+  concurrency: 24            # parallel API calls
+  request_timeout_s: 90      # per request; a stalled call is retried instead of hanging
   max_retries: 6
   pricing_usd_per_mtok:      # verify on ai.google.dev/gemini-api/docs/pricing; thinking billed as output
     gemini-3.8-flash: {input: 0.75, output: 3.75}
     gemini-embedding-001: {input: 0.15, output: 0.0}
+  embed_limits_per_min: {requests: 2400, tokens: 800000}   # project limits are 3K texts / 1M tokens; stay 20% under
 
 classify:
   input_chars: 6000          # text embedded per document (path hidden)
@@ -89,6 +91,12 @@ extract:
   tail_chars: 2500           # plus the end of the last page (signatures, dates)
   quote_fuzzy_min: 90
 
+fewshot:
+  fixed_per_kind: 2          # same examples for every file of a kind (shared prompt prefix, cached)
+  nearest: 1                 # plus the nearest approved example by embedding (same kind, same org)
+  snippet_chars: 1500        # opening text shown per example
+  bank_per_kind: 12          # approved dev examples kept per kind
+
 schema_agent:
   max_rounds: 5              # test_schema calls per run
   max_turns: 40
@@ -96,17 +104,49 @@ schema_agent:
   min_required_fill: 0.70    # publish rules: below this a person must approve
   min_quote_found: 0.90
 
+type_agent:                  # pipeline/type_agent.py: per-kind differences from the family template
+  min_dev_docs: 20           # kinds with fewer dev files (with text) inherit the family template unchanged
+  max_turns: 20
+  max_rounds: 3              # test_changes calls per kind
+  sample_docs: 10            # get_samples cap
+  test_files: 20             # unseen dev files per test, each extracted twice
+  min_fill: 0.5              # an added field is kept only if filled on at least this share of test files
+  min_quote_ok: 0.9          # ... and this share of its values pass quote and format checks
+  min_agreement: 0.8         # ... and the two independent runs agree this often
+  max_drop_fill: 0.2         # a template field may be dropped for a kind only if filled below this
+  kinds_parallel: 4
+
 index:
-  child_tokens: 250
-  parent_tokens: 2000
+  child_tokens: 250          # searched + embedded; built from whole blocks
+  parent_tokens: 2000        # read by the answer writer; a section or a run of blocks
+  overlap_tokens: 40         # only when one block is longer than a child
+  vector_max_doc_chars: 1000000   # larger files (register issues, code volumes) are BM25 only
+  embed_batch: 100
+  workers: 4
 
 rag:
   bm25_k: 50
   vector_k: 50
   rerank_top_n: 50
   writer_top_n: 8
+  rrf_k: 60
+  cache: true               # exact answer cache: org + normalised question + index version
+  one_file_max_chars: 60000  # one-file questions: whole text to the answer agent below this, else search inside
+  check_all_max_files: 25    # prototype cap: "check every file" reads at most this many files per question
+  check_all_confirm_over: 200   # architecture rule: above this many files, show the cost estimate and ask first
+  check_all_est_usd_per_file: 0.003   # fallback estimate until cost_log has measured ask_check_file calls
+  check_file_chars: 20000    # text per file in a check-all sub-call (opening + tail)
+  title_fuzzy_min: 88        # title match in the metadata filter (rapidfuzz token_set_ratio)
+  party_fuzzy_min: 85        # party / court match
+  rerank_snippet_chars: 600  # chunk text shown to the listwise reranker
+  passage_max_chars: 8000    # parent text given to the answer agent per passage
+  eval_concurrency: 6
+  canon_top_n: 200          # allowed values per low-cardinality field (court, issuing_body ...) in the router prompt
+  canon_ttl_s: 600          # per-org cache of those values
+  canon_fuzzy_min: 85       # fallback when the router's court/issuing_body/kind ... has no exact or normalised match
+  id_fuzzy_min: 90          # case numbers etc. after exact and digits-only matching fail
   max_steps: 6
   timeout_s: 60
 
 cost:
-  max_usd_per_run: 25.0      # hard stop for paid calls in one run
+  max_usd_per_run: 9.0       # hard stop for paid calls in one run (logged cost; Google billed ~1.5x logged so far)

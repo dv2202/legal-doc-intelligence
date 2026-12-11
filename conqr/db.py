@@ -1,5 +1,6 @@
 """Postgres access. Every query on document data takes org_id and filters on it in code."""
 import contextlib
+import threading
 
 import psycopg
 from psycopg.rows import dict_row
@@ -8,6 +9,7 @@ from psycopg_pool import ConnectionPool
 from .config import cfg, env
 
 _pool: ConnectionPool | None = None
+_pool_lock = threading.Lock()
 
 
 def dsn() -> str:
@@ -16,8 +18,9 @@ def dsn() -> str:
 
 def pool() -> ConnectionPool:
     global _pool
-    if _pool is None:
-        _pool = ConnectionPool(dsn(), min_size=1, max_size=8, kwargs={"row_factory": dict_row}, open=True)
+    with _pool_lock:                       # one pool per process, even when threads race here
+        if _pool is None:
+            _pool = ConnectionPool(dsn(), min_size=1, max_size=16, kwargs={"row_factory": dict_row}, open=True)
     return _pool
 
 

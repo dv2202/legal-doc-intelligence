@@ -1,164 +1,164 @@
-# Architecture (text version of the diagrams doc)
+# Architecture
 
-Source of truth for building. The diagrams live in the Claude Doc "Conqr Document AI — Architecture Diagrams"; this file says the same thing in words.
+The production design for 100,000+ legal files. The prototype in this repository runs it on a 5,007-file sample; where the prototype differs, the note below and the README's "Prototype vs. production design" section say how.
 
-**Prototype model and data decisions (10 Dec 2026).** These replace the model names below wherever they differ:
-- Self-hosted Qwen (embedding, reranker, Qwen3.5 extractor) → Gemini API: a Gemini embedding model, and Gemini Flash for classification, extraction and query planning.
-- Claude Sonnet (schema agent, answer writer) → Gemini 3.1 Pro. Prompt caching → Gemini context caching.
-- Haiku batch → Gemini Flash in batch mode.
+**Prototype model and data decisions (10–11 Dec 2026).** These replace the model names below wherever they differ:
+- Self-hosted Qwen and the frontier models → Gemini API: `gemini-embedding-001` for embeddings, `gemini-3.8-flash` for every model role (thinking low for routine roles, high where the design says "frontier" or "stronger"). Prompt caching → Gemini implicit caching.
+- Batch API → synchronous calls with bounded concurrency in the prototype (same prompts; the batch path halves cost in production).
 - Files are read from S3 in place through presigned URLs. Pages that fail the text-layer test go to an `ocr_queue` table (one row per page) and are OCR'd later in one Mistral batch; the result becomes v2 of the file through the normal version flip.
-- Production note: legal text now leaves our account for Google's API. Production can run the same interfaces on Vertex AI in-region or on self-hosted models.
+- Production note: legal text leaves our account for Google's API. Production can run the same interfaces on Vertex AI in-region or on self-hosted models.
+
+- Type agent in the prototype: tested on 20 unseen files, at most 3 rounds, changes are add and drop (no "make optional"). Kinds with fewer than 20 dev files keep their family template.
+- Types in the prototype come from a classifier over labelled dev files (kNN vote on embeddings, LLM for weak votes); the HDBSCAN discovery in 2a is not built. Copies are grouped by the corpus index, not by content (Stage 1 step 5 is not built).
 
 Exact model IDs are in `config.yaml`.
 
 ## End to end
 
-1. **Sources.**
-   - S3 is read in place, with no copy.
-   - Google Drive (changes API), SharePoint (Graph delta query + webhooks) and an upload API go through a **connector service**. It fetches each file and its permissions, keeps a raw copy in S3, and tags it with `org_id`.
-2. **Ingest queue (SQS).** It receives new, changed and deleted files from S3 events, Drive changes and the Graph delta, plus a nightly reconcile against S3 Inventory. A batcher (Lambda) starts a run every few minutes, or as soon as N files are waiting.
-3. **Orchestrator 1** is AWS Step Functions Distributed Map, with 200 files per child run as a starting value. Inside each child run: Stage 1 Parse → Stage 2 Metadata → Index.
-   - The models these stages call: OCR (Mistral OCR 4.1 → OCRia-1), the classifier (Qwen3 on vLLM), the extractor (Haiku batch or self-hosted Qwen3.5), and the schema agent (once per type).
-4. **Stores:**
-   - S3: normalised JSON per version
-   - Postgres: metadata, run state, versions, audit
-   - OpenSearch: BM25 + vectors, behind a live alias
-5. **Orchestrator 2** answers questions and only reads:
-   1. API Gateway (SSO → the user's org)
-   2. answer cache (per org, versioned)
-   3. query planner
-   4. routes 1–4
-   5. answer writer
-   6. citation check
-   7. cited answer
-6. **Across everything:**
-   - org isolation: `org_id` on every file, row, chunk and cache key, filtered in code on every query
-   - audit log
-   - KMS encryption
-   - traces plus cost per file and per query
-   - eval sets per stage
-   - versions everywhere
+```
+Sources (S3 now, Google Drive and SharePoint later)
+  -> Connector service: reads each file from its source on demand, with its permissions. No copy is kept.
+  -> Ingest queue (SQS) -> batcher -> Orchestrator 1 (Step Functions Distributed Map, child runs of 200 files)
+       Stage 1  Parse            -> normalised JSON per version in S3
+       Stage 2  Metadata         -> Postgres (types, schemas, values with quotes, versions, audit)
+       Index                     -> OpenSearch (BM25 + vectors) behind a live alias
+  -> Orchestrator 2 (read only): question -> cited answer
+```
+
+- Every row in every store carries `org_id`. The org filter is added in code, never left to the model.
+- S3 files are read in place. Drive and SharePoint files are read through the connector when needed.
+- Change feeds: S3 events, the Drive changes API, SharePoint Graph delta + webhooks. A nightly job reconciles against S3 Inventory to catch anything the feeds missed.
 
 ## Stage 1: Parse (one child run of 200 files)
 
-1. **Intake.**
-   - Idempotency key = org + file SHA-256 + pipeline version; a key already seen is skipped.
-   - The real file type is read from the bytes.
-   - Unzip with size, count and depth limits.
-   - Re-download if the size doesn't match.
-2. **Family + primary.** Group the renditions of one document.
-   - Legislation: the revised XML is primary; the original is kept as a dated version; manifests go to Postgres and aren't parsed.
-   - UKSC: the HTML judgment is primary; the PDF is its twin.
-   - EDGAR: a family is one filing, and each exhibit is its own document.
-3. **Repair.** pikepdf rebuilds broken PDFs, empty passwords are unlocked, and very large PDFs and Federal Register issues are split.
-4. **Route by real type:**
-   - PDF: text-layer test per page; good pages go to PyMuPDF
-   - DOCX/XLSX: from connectors
-   - HTML: to markdown
-   - XML: lxml on CLML
-   - JSON: field map
-5. **OCR only for pages that fail the text-layer test.**
-   - Mistral OCR 4.1 batch ($2 per 1,000 pages, confidence per page and per block).
-   - A low score sends the page or table block to OCRia-1.
-   - Still low → review queue.
-6. **Normalise.** One JSON per file version, with pages, blocks, tables and character offsets. Repeated headers, page numbers and stamps such as WEB COPY are removed.
-7. **Parse checks.**
-   - Per page: 200+ characters, under 5% junk, 70%+ real words.
-   - Cross-checks: legislation XML vs PDF, UKSC HTML vs PDF.
-   - A second extractor (pypdfium2) on a sample.
-8. **Results:**
-   - pass → JSON to S3, state = parsed, and Stage 2 gets the pointer
-   - temporary error → retry with backoff
-   - permanent error → failed list with the reason
-9. **Guardrails:** parsers run in Fargate with no network, size cap per file, zip-bomb limits, no macros or scripts executed.
+1. **Intake**
+   - Idempotency key = org + file hash + pipeline version. Seen before → skip.
+   - Real type comes from the bytes, not the extension.
+   - Safe unzip (size and depth limits, no path escapes). Size mismatch → download again.
+   - Manifests and case pages are data, not documents: they go to Postgres.
+2. **Route by real type** into one lane:
+   - PDF: repair broken files with pikepdf, split very large ones, then a text-layer test per page.
+   - DOCX / XLSX, HTML → markdown, XML (lxml, CLML for UK legislation), JSON (field map).
+3. **OCR only the scanned pages.** Mistral OCR 4.1 batch first (page and block confidence). Weak pages go to OCRia-1.5 through LlamaParse. Still weak → review queue.
+4. **Normalise** to the canonical JSON (pages, blocks, tables, publisher metadata) and run parse checks (text present, page count matches, no garbage characters, tables kept).
+   - Pass → S3 + Postgres.
+   - Temporary error → retry with backoff.
+   - Permanent error → failed list with the reason.
+5. **After the batch: group copies by content.** Exact hash first, then a near-duplicate check on the text. One copy becomes the main version; the rest stay as dated versions. For legislation, the revised text is the main version and the original is kept as a dated version.
 
-All thresholds are starting values, tuned on the dev split.
+File names and paths are never used to decide anything here.
 
 ## Stage 2: Metadata intelligence
 
-**Schemas are layered:** core fields (every file) → family schema (judgment, contract, statute, notice, filing) → type fields.
+Document types and schemas are not known in advance. So the system finds the types itself, decides the fields per type, then extracts with proof.
 
-**Schema agent (once per document type).**
-- **Trigger:** the unknown-type queue, or the first corpus run.
-- **Harness:** a strong LLM in a plain Python tool loop. Its tools:
-  - `get_samples(type, 20)`
-  - `read_doc(id)`
-  - `find_similar_schemas()`
-  - `test_schema(schema)` on 30 unseen files: fill rate and quotes found
-  - `submit_schema` (saves a draft only)
-- It loops at most 5 rounds.
-- **Needs a person** when the type is brand new, a required field is often empty, a quote isn't found, or two runs disagree. Otherwise code publishes the schema automatically.
-- **Registry:** versioned (v1, v2 …). The model never publishes.
-- **A new field found on a new type** is tested on 30 files of each sibling type. If it's found there too, the sibling schemas get a new version and only that field is backfilled. Fields still being backfilled are marked `pending`, not `absent`.
+### 2a. Find the document types (once at the start, then when the new-type queue fills up)
 
-**Every file:**
-1. **Decide the type.**
-   - Path label if present.
-   - Otherwise Qwen3-Embedding-0.6B shortlists 5 types and Qwen3-Reranker-8B scores them.
-   - Unsure → an LLM reads more pages.
-   - Still unsure → unknown-type queue.
-2. **Pick the field list:** core + family + type, latest version.
-3. **Extract with proof.**
-   - Publisher fields are filled first, with no model call.
-   - The model sees only the pages that hold the fields.
-   - Every value comes with its quote and page.
-   - Model: Haiku batch or self-hosted Qwen3.5-35B-A3B, chosen on our eval.
-4. **Validate:**
-   - quote found in the text (fuzzy match)
-   - formats: dates, amounts, case numbers
-   - cross-field checks: start ≤ end, principal ≠ balance
-   - the same field with two values in one file → review
-   - agreement with publisher metadata
-5. **Results:**
-   - pass → Postgres (one row per value + JSON snapshot + versions)
-   - fail → retry with a stronger model → review queue
-6. **Guardrails:** text is sent as data, the extractor has no tools, a token cap per file, `org_id` on every row.
+1. Embed the first 2 pages of every file.
+2. Cluster with HDBSCAN. Similar files group together; outliers stay unassigned.
+3. An LLM reads 10 files per cluster and names the type ("Patna High Court orders", "SEC lease agreements (EX-10)").
+4. A person confirms or merges the list.
+5. Confirmed types go to the **type registry**, each with its centroid embedding.
 
-## Stage 3: RAG and answering
+The new-type queue is re-clustered the same way, so new kinds are picked up without a redeploy.
 
-1. **API Gateway:** SSO gives the user's org, plus a rate limit.
-2. **Answer cache.** Key = org + query + filters + index version. A hit returns the answer with no model call.
-3. **Query planner.** One call to a small model, which returns JSON: intent, entities (case number, party, court, act, dates), filters, and whether it needs one, many or all files.
-4. **Resolve entities** in Postgres, inside the user's org. If several files match, ask the user.
-5. **Routes:**
-   1. **Metadata fact:** SQL on the field; the answer is the stored value plus its proof quote; no document read.
-   2. **One file:** if small, the whole text, prompt-cached; if huge, search inside that file only.
-   3. **Across files:** filters → BM25 + HNSW → RRF → reranker (top 50 → best 8) → parent chunks.
-   4. **All matches:** SQL narrows the set; a reader sub-agent per file, then merge; asynchronous if large.
-6. **Answer writer:** Claude Sonnet. It writes only from what was retrieved, and every claim cites file, page and quote. Route 1 can use a template instead.
-7. **Citation check (code).** Each claim must match a retrieved quote from a file in the user's org. Otherwise the answer is "not found in the documents".
-8. **Cost:**
-   - cheapest route first
-   - a small model plans, and Sonnet only writes
-   - prompt caching (cache hits are 5% of the input price on Sonnet 5.5)
-   - exact answer cache
-   - a semantic cache only when the extracted entities match exactly
-   - the reranker reads 50 chunks, the writer the best 8
-9. **Guardrails:**
-   - the org filter is applied in code
-   - the model never writes SQL
-   - max steps and a timeout per question
-   - file text is data, never instructions
-   - every query is audit-logged
+### 2b. Decide which fields matter (the schema agent, once per type, never per file)
+
+**Inputs**
+- The family template (about 6, written by people once: judgment, contract, statute, gazette notice, SEC filing, case summary).
+- 2–3 approved schemas from other types as few-shot examples. These show the format and the level of detail.
+- 20 sample files of this type. These show what this type actually contains.
+- Publisher hints: metadata that came with the files.
+
+**What it does:** compares the template with the samples and proposes only the changes: add a field, make one optional, drop one. Every change carries a quote from a real file.
+
+**Tools** (plain Python tool loop):
+
+| Tool | What it does |
+| --- | --- |
+| `get_template(family)` | the family template |
+| `get_examples(k)` | k approved schemas from other types |
+| `sample_files(type_id, n)` | n files of this type, spread across the cluster |
+| `read_pages(doc_id, pages)` | normalised text of those pages |
+| `find_quote(doc_id, text)` | fuzzy check that a quote is really in the file |
+| `test_draft(draft, n=30)` | extracts with the draft on 30 unseen files, returns fill rate, quotes found, and how often two runs agree |
+| `save_draft(draft)` | saves a draft. The agent cannot publish. |
+
+**Test before trust:** the draft is tested on 30 unseen files. Not good enough → the agent fixes the fields, at most 5 rounds. Then:
+- Brand-new type → a person approves or edits it.
+- Revision of an existing type that passes → published by code.
+
+The **schema registry** is versioned (v1, v2 …). Every value points to the schema version it was extracted with.
+
+### 2c. Every file: find its type (no agent loop)
+
+1. Nearest type: compare the file's embedding with each type centroid. Plain maths, no LLM call.
+2. Weak match → a frontier model reads 2 pages and picks a type, or says none fit.
+3. None fit → new-type queue (back to 2a later).
+
+### 2d. Extract with proof
+
+1. Fill what the publisher already gives, with no model call.
+2. Send the model only the pages that hold the fields.
+3. Add 2–3 approved examples of the same type to the prompt.
+4. Frontier model through the Batch API (half price).
+5. Every value comes back with its quote and page. No quote, no value.
+
+### 2e. Check every value
+
+- The quote is really in the text (fuzzy match).
+- The format is right: dates, amounts, case numbers.
+- Fields agree with each other (a start date before an end date).
+- No field has two different values in one file, and the value agrees with publisher metadata where both exist.
+
+Pass → Postgres with quote and page. Fail → retry with a stronger model → still failing → a person fixes it.
+
+### How it is graded
+
+The paths in this dataset already say what each file is. The system never sees them. They are used only afterwards, to grade:
+- **Types:** map each discovered type to the path kind most of its files have, then score cluster purity and macro F1.
+- **Fields:** dates, case numbers and IDs that the path or publisher metadata already give are checked against what was extracted.
+
+## Index
+
+- Parent–child chunks: small child chunks for search, the parent section for the answer.
+- Each chunk carries `org_id`, `doc_id`, `version`, type and the main metadata fields.
+- OpenSearch: BM25 + HNSW vectors, merged with RRF. Index `docs-v1` behind alias `docs-live`.
+
+## Stage 3: RAG and answering (Orchestrator 2, read only)
+
+1. API Gateway: SSO → the user's org.
+2. **Answer cache**, keyed on org + query + filters + index version.
+3. **Query router:** one small-model call, JSON out (filters, names, one file or many).
+4. **Metadata filter in Postgres** with fuzzy name matching ("Patna HC" = "High Court of Judicature at Patna").
+   - No match → search with no filter.
+   - Several matches → ask the user which one.
+5. **One file or many?**
+   - **One file:** is the answer a stored field? Yes → the SQL value with its proof quote. No → fetch the whole file and give it to the agent (option B).
+   - **Many files:** find, or check all?
+     - Find → hybrid RAG: BM25 + HNSW → RRF → reranker, top 50 → best 8 → their parent chunks (option A).
+     - Check every file → one sub-agent per file (rare).
+6. **Answer agent** writes the answer and cites every claim.
+7. **Citation check:** each quote must be found in a file from the user's org. Fails → drop the claim or retry.
+8. Cache the cited answer and return it.
+
+**When to read every file:** only when the question is about every file in a set and the property asked about is not a stored field. Over about 200 files, show the cost estimate first. A property people ask about often becomes a stored field.
 
 ## Updates and versioning
 
-- **Per file.** A change arrives (S3 events, Drive changes, SharePoint delta, nightly reconcile) → ingest queue → batcher → "what changed?":
-  - Same key → skip.
-  - Deleted or access removed → hidden from search at once.
-  - New or changed → a version row with v2 = processing.
-- **Two lanes:** a fast lane for small updates, and a backfill lane for bulk drops, which never blocks the fast lane.
-- **v2 is processed invisibly:** Stage 1 → Stage 2 → Index, every output tagged v2.
-- **When all checks pass,** one Postgres transaction sets `active_version = v2`:
-  - search drops hits that aren't the active version
-  - cached answers that cite v1 are dropped
-- **If v2 fails,** v1 keeps serving and an alert is raised.
-- **Pipeline-wide changes** (new embedding model, chunker or schema):
-  1. build v2 beside v1, with no re-parse or OCR
-  2. write new files to both v1 and v2
-  3. run the eval set on both
-  4. switch the OpenSearch alias
-  5. keep v1 for rollback
+- **One file changes:** parse and extract into a new version. Users keep getting v1 until v2 passes its checks, then the version pointer flips.
+- **Pipeline-wide change** (new OCR, new chunking, new embedder): build `docs-v2` beside `docs-v1`, write to both, evaluate, flip the `docs-live` alias, keep v1 for rollback.
+- **Schema change:** new schema version; files are re-extracted in the background. Old values stay until new ones pass.
+- **Deletions and access removals** apply at once: rows and chunks are removed or hidden immediately, the cache is cleared for that org.
+
+## Running it in production
+
+| Area | What is in v1 |
+| --- | --- |
+| Permissions | Org-level isolation everywhere. Per-user ACLs from Drive/SharePoint are the next step. |
+| Evaluation | The graded sets in `eval/` run on every pipeline or prompt change; no flip without passing. |
+| Observability | Per-file status and reason in Postgres, cost per stage in `cost_log`, traces for every agent run. |
+| Capacity | Child runs of 200 files, OCR and extraction through batch APIs, rate limits per provider. |
 
 ## Improvements after v1 (not in the prototype)
 

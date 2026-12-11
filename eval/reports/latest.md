@@ -1,6 +1,6 @@
 # Prototype eval report
 
-Run at 2026-12-10 20:12
+Run at 2026-12-11 06:21
 
 ## Parsing
 
@@ -39,7 +39,7 @@ Run at 2026-12-10 20:12
 | Measure | Value |
 | --- | --- |
 | Files scored | 1254 |
-| Macro F1 | 0.833 |
+| Macro F1 | 0.811 |
 | Accuracy | 93.4% |
 | Sent to unknown queue | 24 |
 
@@ -47,12 +47,55 @@ Run at 2026-12-10 20:12
 
 | Kind | F1 |
 | --- | --- |
-| India Code statute | 0.000 |
 | India Code repealed act | 0.000 |
-| legislation (apgb) | 0.000 |
 | SEC exhibit 1: underwriting agreement | 0.000 |
-| legislation (mwa) | 0.333 |
+| legislation (apgb) | 0.000 |
+| India Code regulation | 0.000 |
+| India Code statute | 0.000 |
 | India Code act amendment | 0.333 |
+| legislation (mwa) | 0.333 |
 | SEC exhibit 19: insider trading policy | 0.500 |
-| SEC exhibit 2: merger / acquisition agreement | 0.571 |
+
+## Metadata extraction
+
+**Against path labels (fields the model never saw)**
+
+| Field | Precision | Recall | F1 | Files |
+| --- | --- | --- | --- | --- |
+| case_id | 0.0% | 0.0% | 0.0% | 28 |
+| cnr_number | 0.0% | 0.0% | 0.0% | 251 |
+| decision_date | 100.0% | 98.4% | 99.2% | 129 |
+| docket_number | 77.8% | 56.0% | 65.1% | 25 |
+| exhibit_number | 97.5% | 73.4% | 83.8% | 271 |
+| form_type | 0.0% | 0.0% | 0.0% | 277 |
+| legislation_type | 100.0% | 97.9% | 99.0% | 195 |
+| number | 100.0% | 97.7% | 98.8% | 218 |
+| order_date | 100.0% | 93.2% | 96.5% | 251 |
+| year | 100.0% | 99.1% | 99.5% | 218 |
+
+- Overall F1 77.9% on 1863 labelled values
+
+- Overall F1 95.3% on the 1304 labelled values whose field is in the file's schema (not in the schema: case_id, cnr_number, form_type, order_date)
+
+- Proof quotes found in the text: 100.0% of 10298 values
+- Values sent to review: 1
+
+## RAG and answering
+
+| Route | Cases | Right route | Recall@10 | nDCG@10 | Answer right | List recall | List precision | Not-found right | Asked user | Wrong not-found |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| metadata_fact | 60 | 38.3% | 98.3% | 88.4% | 41.7% | — | — | — | — | 23.3% |
+| one_file | 45 | 66.7% | 93.3% | 90.6% | 80.0% | — | — | — | — | 0.0% |
+| search | 60 | 100.0% | 62.7% | 52.9% | — | — | — | — | — | 5.0% |
+| list_all | 30 | 100.0% | 91.4% | 95.7% | — | 94.3% | 98.1% | — | — | 0.0% |
+| ask_user | 10 | 100.0% | — | — | — | — | — | — | 100.0% | — |
+| not_found | 15 | 100.0% | — | — | — | — | — | 100.0% | — | — |
+| isolation | 30 | 53.3% | — | — | — | — | — | 53.3% | — | — |
+
+- One-file "answer right" is hand-graded (45 answers, eval/reports/rag_route2_handgrade.md); free-text answers fail a substring match.
+
+- **Org leaks (must be 0): 0**
+- Citations whose quote is not in the cited file: 9 of 450
+- Latency p50 / p95: 8826 / 36366 ms
+- Mean cost per question: $0.0157
 

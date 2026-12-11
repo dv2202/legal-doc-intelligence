@@ -1,0 +1,88 @@
+# Family templates: written by hand, once per family. The type agent (pipeline/type_agent.py) never
+# starts from a blank page: it starts from one of these and proposes only the differences for one kind
+# (add a field, drop a field), each backed by a quote and tested on unseen files.
+#
+# Sources used to write them: the publishers' own metadata (legislation.gov.uk CLML <ukm:Metadata>,
+# EDGAR filing headers, eCourts case records, UKSC case pages, Gazette of India mastheads) and the
+# fields the first family-level agent run (schema v1) tested at a 100% quote rate.
+#
+# applies_to: "*" or a list of kinds. Used only where a naming convention differs by kind
+# (Indian courts call it an "order date"; the silver labels and the field dictionary follow that).
+#
+# publisher_fields: fields users need that the text rarely states. They come from the publisher's
+# record at ingest, not from the model. Listed here so the gap is explicit; see the report.
+
+core:
+  - {name: title, type: string, required: true, description: "The document's own title or caption, as printed."}
+  - {name: document_date, type: date, required: true, description: "The main date of the document (date made, signed, decided, issued or filed), ISO YYYY-MM-DD."}
+  - {name: jurisdiction, type: string, required: false, description: "Country or legal system, e.g. India, United Kingdom, Scotland, European Union, United States."}
+  - {name: issuing_body, type: string, required: false, description: "Court, legislature, ministry, agency or company that issued the document."}
+  - {name: language, type: string, required: false, description: "Main language of the text as an ISO 639-1 code, e.g. en, hi."}
+
+families:
+  judgment:
+    description: "Judgments, orders and opinions of courts."
+    fields:
+      - {name: court, type: string, required: true, description: "Name of the court."}
+      - {name: case_number, type: string, required: false, description: "Case number as printed by the court, e.g. 'W.P.(C) No. 1234 of 2019', 'No. 22-451'."}
+      - {name: parties, type: list, required: true, description: "Parties to the case (list), e.g. ['State of Gujarat', 'Ramesh Patel']."}
+      - {name: judges, type: list, required: false, description: "Judges or justices who decided the case (list)."}
+      - {name: decision_date, type: date, required: true, applies_to: ["US federal court opinion package", "US Supreme Court slip opinion", "US Supreme Court bound volume", "UK Supreme Court judgment", "UKSC written case / statement of facts"], description: "Date the case was decided, ISO YYYY-MM-DD."}
+      - {name: order_date, type: date, required: true, applies_to: ["Indian High Court judgment / order"], description: "Date of the Indian court judgment or order, ISO YYYY-MM-DD."}
+      - {name: outcome, type: string, required: false, description: "Result in a few words, e.g. 'appeal dismissed', 'petition allowed', 'remanded'."}
+      - {name: acts_cited, type: list, required: false, description: "Statutes or sections relied on (list), e.g. ['Section 439 CrPC']."}
+    publisher_fields:
+      - {name: cnr_number, source: "eCourts case record", why: "Printed in only 14 of 251 test judgments; eCourts holds it for every order."}
+
+  case_summary:
+    description: "Third-party summaries of reported cases (e.g. swarb)."
+    fields:
+      - {name: parties, type: list, required: true, description: "Parties named in the case title (list)."}
+      - {name: court, type: string, required: true, description: "Court that decided the summarised case."}
+      - {name: decision_date, type: date, required: true, description: "Date the summarised case was decided, ISO YYYY-MM-DD."}
+      - {name: judges, type: list, required: false, description: "Judges named in the summary (list)."}
+      - {name: citations, type: list, required: false, description: "Law report or neutral citations of the case (list), e.g. ['[2009] EWCA Civ 1', '[2009] 1 WLR 2']."}
+      - {name: subject_areas, type: list, required: false, description: "Areas of law the summary is filed under (list), e.g. ['Contract', 'Negligence']."}
+
+  statute:
+    description: "Acts, statutory instruments, rules, regulations, ordinances and codes."
+    fields:
+      - {name: year, type: string, required: true, description: "Year of the legislation's number (4 digits), e.g. '2006' for Regulation 1855/2006 or S.I. 2010/3023."}
+      - {name: number, type: string, required: true, description: "Number of the legislation within its year/series, digits only, e.g. '1855', '3023'."}
+      - {name: long_title, type: string, required: false, description: "The long title or preamble sentence stating what the legislation does."}
+      - {name: enactment_date, type: date, required: false, description: "Date the legislation was enacted, made or adopted, ISO YYYY-MM-DD."}
+      - {name: commencement_date, type: date, required: false, description: "Date the legislation comes into force, ISO YYYY-MM-DD."}
+      - {name: parent_act, type: string, required: false, description: "For subordinate legislation: the Act under which it is made."}
+      - {name: legislation_type, type: enum, required: true, applies_to: ["UK Public General Act", "UK Statutory Instrument", "Scottish Statutory Instrument", "Welsh Statutory Instrument", "Northern Ireland Statutory Rule", "Act of the Scottish Parliament", "EU Regulation", "EU Decision", "EU Directive"], enum: ["UK Public General Act", "UK Statutory Instrument", "Scottish Statutory Instrument", "Welsh Statutory Instrument", "Northern Ireland Statutory Rule", "Act of the Scottish Parliament", "EU Regulation", "EU Decision", "EU Directive"], description: "Type of UK/EU legislation (filled from CLML publisher metadata where present)."}
+
+  notice:
+    description: "Gazette notifications, circulars, orders and register issues."
+    fields:
+      - {name: notification_number, type: string, required: false, description: "Gazette or notification number, e.g. 'S.O. 2520(E)', 'G.S.R. 123(E)'."}
+      - {name: ministry, type: string, required: false, description: "Issuing ministry or department."}
+      - {name: subject, type: string, required: true, description: "One-line subject of the notice or notification."}
+      - {name: enabling_act, type: string, required: false, description: "Act under which the notice is issued."}
+      - {name: effective_date, type: date, required: false, description: "Date the notified rule or order takes effect, ISO YYYY-MM-DD."}
+      - {name: signatory_name, type: string, required: false, description: "Name of the officer who signed the notice."}
+
+  contract:
+    description: "Agreements and instruments (in this corpus all filed as SEC exhibits)."
+    fields:
+      - {name: parties, type: list, required: true, description: "Parties to the agreement (list)."}
+      - {name: contract_type, type: string, required: true, description: "Kind of agreement, e.g. 'Credit Agreement', 'Employment Agreement', 'Indenture'."}
+      - {name: effective_date, type: date, required: false, description: "Date an agreement takes effect, ISO YYYY-MM-DD."}
+      - {name: termination_date, type: date, required: false, description: "Date an agreement ends or expires, ISO YYYY-MM-DD."}
+      - {name: governing_law, type: string, required: false, description: "Law governing the contract, e.g. 'State of New York'."}
+      - {name: amount, type: string, required: false, description: "Principal monetary amount with currency, e.g. 'USD 25,000,000'."}
+      - {name: exhibit_number, type: string, required: false, description: "SEC exhibit number as printed, e.g. '10.1', '4.2'."}
+    publisher_fields:
+      - {name: form_type, source: "EDGAR filing index", why: "The SEC form an exhibit is attached to is in the filing header, rarely in the exhibit text."}
+
+  filing:
+    description: "SEC filing exhibits other than contracts: charters, opinions, consents, releases, policies."
+    fields:
+      - {name: company_name, type: string, required: true, description: "Registrant / company name."}
+      - {name: exhibit_number, type: string, required: false, description: "SEC exhibit number as printed, e.g. '99.1', '23.1', '5.1'."}
+      - {name: signatory_name, type: string, required: false, description: "Person who signed the document."}
+    publisher_fields:
+      - {name: form_type, source: "EDGAR filing index", why: "Filled in only 8% of test files from text; the filing header always has it."}

@@ -3,14 +3,29 @@
 The schema agent writes drafts only. Code decides publication (publish_rules). A model never publishes.
 """
 import json
+from pathlib import Path
+
+import yaml
 
 from .db import conn
 
-FAMILIES = ["judgment", "statute", "notice", "contract", "filing"]
+FAMILIES = ["judgment", "case_summary", "statute", "notice", "contract", "filing"]
+TEMPLATES_PATH = Path(__file__).parent / "data" / "family_templates.yaml"
+
+
+def templates() -> dict:
+    """Hand-written core + family templates (conqr/data/family_templates.yaml)."""
+    return yaml.safe_load(TEMPLATES_PATH.read_text())
+
+
+def type_schema_id(kind: str) -> str:
+    return "type:" + kind
 
 
 def family_of_kind(kind: str) -> str:
     k = (kind or "").lower()
+    if "case law summary" in k:
+        return "case_summary"
     if any(s in k for s in ("judgment", "court", "opinion package", "slip opinion", "bound volume",
                             "case law", "written case")):
         return "judgment"
@@ -23,18 +38,8 @@ def family_of_kind(kind: str) -> str:
     return "statute"                       # acts, SIs, rules, regulations, ordinances, codes, EU law
 
 
-# Core layer: every document. Written by hand; it is the base every family schema extends.
-CORE = {
-    "schema_id": "core", "layer": "core", "fields": [
-        {"name": "title", "type": "string", "required": True,
-         "description": "The document's own title or caption, as printed."},
-        {"name": "document_date", "type": "date", "required": True,
-         "description": "The main date of the document (date made, signed, decided, issued or filed), ISO YYYY-MM-DD."},
-        {"name": "jurisdiction", "type": "string", "required": False,
-         "description": "Country or legal system, e.g. India, United Kingdom, Scotland, European Union, United States."},
-        {"name": "issuing_body", "type": "string", "required": False,
-         "description": "Court, legislature, ministry, agency or company that issued the document."},
-    ]}
+# Core layer: every document. Written by hand (family_templates.yaml); every family extends it.
+CORE = {"schema_id": "core", "layer": "core", "fields": templates()["core"]}
 
 # Canonical field names and formats. The agent must reuse a name when its meaning matches,
 # so values line up across families (and with downstream SQL in route 1).
@@ -95,6 +100,18 @@ def save_draft(schema_id: str, layer: str, fields: list[dict], meta: dict) -> in
     return v
 
 
+def save_type_draft(kind: str, add: list[dict], drop: list[str], meta: dict) -> int:
+    """A type schema stores only its differences from the family template."""
+    sid = type_schema_id(kind)
+    with conn() as c:
+        v = c.execute("SELECT coalesce(max(version), 0) + 1 AS v FROM schemas WHERE schema_id=%s",
+                      (sid,)).fetchone()["v"]
+        c.execute("""INSERT INTO schemas (schema_id, version, layer, parent_id, fields, status)
+                     VALUES (%s, %s, 'type', %s, %s, 'draft')""",
+                  (sid, v, family_of_kind(kind), json.dumps({"add": add, "drop": drop, "meta": meta})))
+    return v
+
+
 def publish(schema_id: str, version: int, approved_by: str) -> None:
     with conn() as c:
         c.execute("UPDATE schemas SET status='retired' WHERE schema_id=%s AND status='published'", (schema_id,))
@@ -126,19 +143,51 @@ def publish_rules(schema_id: str, test: dict | None, cfg_rules: dict) -> list[st
     return reasons
 
 
+def _fields_of(row) -> dict:
+    return row["fields"] if isinstance(row["fields"], dict) else json.loads(row["fields"])
+
+
+def install_templates(approved_by: str = "hand-written template") -> list[str]:
+    """Publish the YAML core + family templates as new versions when they differ from the live ones."""
+    t = templates()
+    done = []
+    wanted = {"core": ("core", t["core"], {})}
+    for fam, spec in t["families"].items():
+        wanted[fam] = ("family", spec["fields"], {"template": True, "description": spec.get("description", ""),
+                                                  "publisher_fields": spec.get("publisher_fields", [])})
+    for sid, (layer, fields, meta) in wanted.items():
+        cur = latest(sid)
+        if cur and _fields_of(cur)["fields"] == fields:
+            continue
+        v = save_draft(sid, layer, fields, meta)
+        publish(sid, v, approved_by)
+        done.append(f"{sid} v{v}")
+    return done
+
+
 def fields_for(kind: str) -> tuple[list[dict], str]:
-    """Core + family + type fields for a kind (latest published versions), and the schema version label."""
+    """Core + family + type fields for a kind (latest published versions), and the schema version label.
+
+    The type layer stores only differences from its family: {"add": [fields], "drop": [names]}.
+    """
     fam = family_of_kind(kind)
     core = latest("core")
-    famrow = latest(fam)
-    fields = list(json.loads(core["fields"])["fields"] if isinstance(core["fields"], str) else core["fields"]["fields"])
+    fields = list(_fields_of(core)["fields"])
     label = "core-v%d" % core["version"]
+    famrow = latest(fam)
     if famrow:
-        ff = famrow["fields"] if isinstance(famrow["fields"], dict) else json.loads(famrow["fields"])
         names = {f["name"] for f in fields}
-        for f in ff["fields"]:
+        for f in _fields_of(famrow)["fields"]:
             applies = f.get("applies_to") or ["*"]
             if f["name"] not in names and ("*" in applies or kind in applies):
                 fields.append(f)
         label = f"{fam}-v{famrow['version']}"
+    trow = latest(type_schema_id(kind))
+    if trow:
+        t = _fields_of(trow)
+        drop = set(t.get("drop", []))
+        fields = [f for f in fields if f["name"] not in drop]
+        names = {f["name"] for f in fields}
+        fields += [f for f in t.get("add", []) if f["name"] not in names]
+        label += f"+type-v{trow['version']}"
     return fields, label

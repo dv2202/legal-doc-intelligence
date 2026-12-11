@@ -1,4 +1,4 @@
-# Prototype build plan (for Claude Code)
+# Prototype build plan
 
 The prototype runs the architecture on the 5,000-file sample, locally on the Mac. Files are read from S3 through the presigned URLs (no bulk download); parsed JSON and a raw copy of OCR-needed files live under `$DATA_ROOT`. Each box maps to a local stand-in with the same interface, so it ports to AWS without redesign.
 

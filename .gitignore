@@ -1,9 +1,28 @@
+# secrets and signed links: never commit
 data/legal-corpus-100k-presigned-urls.csv
-data/sample/
-data/download_manifest.csv
-out/
 .env
+
+# local tooling
 .venv/
 __pycache__/
 *.part
 *.pyc
+.DS_Store
+data/download_manifest.csv
+
+# superseded draft
+architecture/stage1_stage2_architecture.md
+
+# run outputs: ignored, except the reports the README links to
+out/*
+!out/schema_decisions.md
+!out/schema_runs/
+out/schema_runs/*
+!out/schema_runs/types/
+!out/schema_runs/types_buggy/
+!out/extraction_trust.md
+!out/perf/
+out/perf/*
+!out/perf/projection_100k.md
+!out/rag_answers.jsonl
+!out/metadata.jsonl
