@@ -1,6 +1,6 @@
 # Prototype eval report
 
-Run at 2026-12-11 08:00
+Run at 2026-12-11 08:25
 
 ## Parsing
 
@@ -48,12 +48,12 @@ Run at 2026-12-11 08:00
 | Kind | F1 |
 | --- | --- |
 | India Code repealed act | 0.000 |
-| India Code regulation | 0.000 |
+| SEC exhibit 1: underwriting agreement | 0.000 |
 | legislation (apgb) | 0.000 |
 | India Code statute | 0.000 |
-| SEC exhibit 1: underwriting agreement | 0.000 |
-| India Code act amendment | 0.333 |
+| India Code regulation | 0.000 |
 | legislation (mwa) | 0.333 |
+| India Code act amendment | 0.333 |
 | SEC exhibit 19: insider trading policy | 0.500 |
 
 ## Metadata extraction
@@ -65,7 +65,7 @@ Run at 2026-12-11 08:00
 | case_id | 0.0% | 0.0% | 0.0% | 28 |
 | cnr_number | 0.0% | 0.0% | 0.0% | 251 |
 | decision_date | 100.0% | 98.4% | 99.2% | 129 |
-| docket_number | 77.8% | 56.0% | 65.1% | 25 |
+| docket_number | 100.0% | 72.0% | 83.7% | 25 |
 | exhibit_number | 97.5% | 73.4% | 83.8% | 271 |
 | form_type | 0.0% | 0.0% | 0.0% | 277 |
 | legislation_type | 100.0% | 97.9% | 99.0% | 195 |
@@ -73,9 +73,9 @@ Run at 2026-12-11 08:00
 | order_date | 100.0% | 93.2% | 96.5% | 251 |
 | year | 100.0% | 99.1% | 99.5% | 218 |
 
-- Overall F1 77.9% on 1863 labelled values
+- Overall F1 78.1% on 1863 labelled values
 
-- Overall F1 95.3% on the 1304 labelled values whose field is in the file's schema (not in the schema: case_id, cnr_number, form_type, order_date)
+- Overall F1 95.6% on the 1304 labelled values whose field is in the file's schema (not in the schema: case_id, cnr_number, form_type, order_date)
 
 - Proof quotes found in the text: 100.0% of 11753 values
 - Values sent to review: 1
@@ -84,13 +84,15 @@ Run at 2026-12-11 08:00
 
 | Route | Cases | Right route | Recall@10 | nDCG@10 | Answer right | List recall | List precision | Not-found right | Asked user | Wrong not-found |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| metadata_fact | 60 | 73.3% | 100.0% | 100.0% | 78.3% | — | — | — | — | 20.0% |
+| metadata_fact | 49 | 89.8% | 100.0% | 100.0% | 98.0% | — | — | — | — | 2.0% |
 | one_file | 45 | 80.0% | 95.6% | 93.3% | 80.0% | — | — | — | — | 6.7% |
 | search | 60 | 100.0% | 90.4% | 90.7% | — | — | — | — | — | 3.3% |
 | list_all | 30 | 100.0% | 95.2% | 91.5% | — | 96.8% | 90.8% | — | — | 0.0% |
 | ask_user | 10 | 80.0% | — | — | — | — | — | — | 80.0% | — |
 | not_found | 15 | 100.0% | — | — | — | — | — | 100.0% | — | — |
 | isolation | 29 | 86.2% | — | — | — | — | — | 86.2% | — | — |
+
+- metadata_fact is scored on reachable cases only: 11 set aside because the gold value is not in the file's text or publisher metadata, only in its path (exhibit_number 1, form_type 10). Rule: eval/build_cases.py reach.
 
 - One-file "answer right" is hand-graded (45 answers, eval/reports/rag_route2_handgrade.md); free-text answers fail a substring match.
 

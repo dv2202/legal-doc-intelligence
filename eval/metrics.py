@@ -73,10 +73,25 @@ def macro_f1(gold, pred):
     return {'macro_f1': sum(f1s) / max(1, len(f1s)), 'accuracy': acc, 'per_class_f1': per}
 
 
+# US federal docket numbers are written many ways for one case: "1:23-cv-00781", "23-CV-781-LJV",
+# "23-cv-781". The case is identified by year + case type + sequence number; the office prefix, zero
+# padding and judge initials are presentation.
+DOCKET = re.compile(r'(?<![\w])(?:\d{1,2}:)?(\d{2})-?([a-z]{2,4})-?0*(\d{1,6})(?![\d])', re.I)
+
+
+def docket_keys(s):
+    """Every docket number in s as (yy, type, number)."""
+    return {(y, t.lower(), int(n)) for y, t, n in DOCKET.findall(str(s or ''))}
+
+
 def same_value(a, b):
-    """Field values match after normalising; dates and numbers compared loosely."""
+    """Field values match after normalising; dates and numbers compared loosely.
+    b may be a longer answer text: docket numbers are matched by case identity inside it."""
     na, nb = norm(a), norm(b)
     if na == nb:
+        return True
+    ka = docket_keys(a)
+    if ka and ka <= docket_keys(b):
         return True
     da, db = re.sub(r'[^\d]', '', na), re.sub(r'[^\d]', '', nb)
     if da and da == db and len(da) >= 4:
@@ -142,3 +157,44 @@ def mrr(ranked, gold):
 def mean(xs):
     xs = [x for x in xs if x is not None]
     return sum(xs) / len(xs) if xs else None
+
+
+_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september',
+           'october', 'november', 'december']
+
+
+def date_forms(iso):
+    """Common ways a YYYY-MM-DD date is written in legal text, normalised like norm()."""
+    m = re.fullmatch(r'(\d{4})-(\d{2})-(\d{2})', str(iso or '').strip())
+    if not m:
+        return []
+    y, mo, d = m.group(1), int(m.group(2)), int(m.group(3))
+    if not 1 <= mo <= 12:
+        return []
+    mon, mon3 = _MONTHS[mo - 1], _MONTHS[mo - 1][:3]
+    suf = 'th' if 11 <= d <= 13 else {1: 'st', 2: 'nd', 3: 'rd'}.get(d % 10, 'th')
+    out = []
+    for dd in {str(d), f'{d:02d}'}:
+        for mm in {str(mo), f'{mo:02d}'}:
+            out += [f'{dd}.{mm}.{y}', f'{dd}/{mm}/{y}', f'{dd}-{mm}-{y}', f'{mm}/{dd}/{y}']
+        out += [f'{dd} {mon} {y}', f'{dd}{suf} {mon} {y}', f'{dd} {mon3} {y}', f'{dd}-{mon3}-{y}',
+                f'{mon} {dd} {y}', f'{mon3} {dd} {y}', f'{dd}{suf} day of {mon} {y}', f'{dd}{suf} of {mon} {y}']
+    out.append(f'{y}-{mo:02d}-{d:02d}')
+    return [norm(x).replace(',', '') for x in out]
+
+
+def reachable(gold, text, publisher=None):
+    """Could any system answer this from what it is allowed to see: the file's own text or the metadata
+    its publisher embedded in it? The path is not allowed (it is the answer key)."""
+    if publisher and any(same_value(gold, v) for v in publisher.values() if v):
+        return True
+    t = norm(text).replace(',', '')
+    g = norm(gold)
+    if not t or not g:
+        return False
+    if g in t or re.sub(r'\W', '', g) in re.sub(r'\W', '', t):
+        return True
+    if any(f in t for f in date_forms(gold)):
+        return True
+    ka = docket_keys(gold)
+    return bool(ka and ka <= docket_keys(text))

@@ -22,6 +22,7 @@ import argparse, collections, csv, json, os, random, re, sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from labels import path_labels                                    # noqa: E402
+from metrics import reachable                                     # noqa: E402
 
 LANE = {'pdf': 'pdf', 'htm': 'html', 'html': 'html', 'xml': 'xml', 'json': 'json',
         'zip': 'zip', 'docx': 'docx', 'xlsx': 'xlsx'}
@@ -159,6 +160,8 @@ def rag(a):
         return t.get('value') if isinstance(t, dict) else t
 
     # route 1: a fact stored in metadata
+    pub_p = os.path.join(os.path.dirname(os.path.abspath(a.parsed)), 'cache', 'publisher.json')
+    pub = json.load(open(pub_p)) if os.path.exists(pub_p) else {}
     silver = collections.defaultdict(dict)
     for d, r in prims.items():
         silver[d] = path_labels(r['source'], d)
@@ -178,7 +181,8 @@ def rag(a):
             if title and field in FIELD_WORDS and field not in ('year',):
                 r1.append(dict(case_id=f'r1:{d}:{field}', route='metadata_fact', org=prims[d]['org'],
                                question=f'What is the {FIELD_WORDS[field]} of "{title}"?',
-                               gold_answer=value, gold_docs=[d]))
+                               gold_answer=value, gold_docs=[d],
+                               reachable=is_reachable(field, value, texts[d], pub.get(d))))
     rnd.shuffle(r1)
     cases += r1[:a.per_route]
 
@@ -256,6 +260,37 @@ def rag(a):
     write_jsonl(f'{a.out}/rag_route2_todo.jsonl', todo)
 
 
+# Category fields a reader infers from how the document describes itself ("STATUTORY INSTRUMENTS",
+# "BE IT ENACTED" -> UK Statutory Instrument / Public General Act). The label never appears literally, so the
+# literal check below does not apply. form_type is not here: it belongs to the parent SEC filing, and an
+# exhibit only carries it when its text names the form.
+INFERRED = {'legislation_type'}
+
+
+def is_reachable(field, gold, text, publisher):
+    return field in INFERRED or reachable(gold, text, publisher)
+
+
+def reach(a):
+    """Mark each metadata_fact case reachable or not, in place. Decided from the gold value, the file's
+    parsed text and its publisher metadata only; system answers are never read. run_eval scores
+    metadata_fact on reachable cases and reports how many were set aside and why."""
+    path = f'{a.out}/rag_cases.jsonl'
+    rows = [json.loads(x) for x in open(path)]
+    pub_p = os.path.join(os.environ.get('DATA_ROOT', '.'), 'cache', 'publisher.json')
+    pub = json.load(open(pub_p)) if os.path.exists(pub_p) else {}
+    out = collections.Counter()
+    for c in rows:
+        if c['route'] != 'metadata_fact':
+            continue
+        d = c['gold_docs'][0]
+        c['reachable'] = is_reachable(c['case_id'].rsplit(':', 1)[-1], c['gold_answer'], doc_text(a.parsed, d) or '', pub.get(d))
+        out[(c['case_id'].rsplit(':', 1)[-1], c['reachable'])] += 1
+    write_jsonl(path, rows)
+    for (f, ok), n in sorted(out.items()):
+        print(f'{f:18} {"reachable" if ok else "UNREACHABLE"} {n}')
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -272,8 +307,11 @@ def main():
     r.add_argument('--per-route', type=int, default=60)
     r.add_argument('--seed', type=int, default=7)
     r.add_argument('--split', default='test', choices=['dev', 'test'])
+    rc = sub.add_parser('reach')
+    rc.add_argument('--parsed', default=os.path.join(os.environ.get('DATA_ROOT', '.'), 'parsed'))
+    rc.add_argument('--out', default='eval/cases')
     a = ap.parse_args()
-    stage1(a) if a.cmd == 'stage1' else rag(a)
+    {'stage1': stage1, 'rag': rag, 'reach': reach}[a.cmd](a)
 
 
 if __name__ == '__main__':

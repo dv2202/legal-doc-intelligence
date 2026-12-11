@@ -165,11 +165,15 @@ def score_rag(a, L, owner):
     leaks, bad_cites, n_cites = 0, 0, 0
     hand = {g['case_id']: g['right'] for g in jl(f'{a.cases}/rag_route2_grades.jsonl')}
     lat, cost = [], []
+    unreach = collections.Counter()
     for cid, c in cases.items():
         x = answers.get(cid)
         if not x:
             continue
         R = by_route[c['route']]
+        if c.get('reachable') is False:          # gold not in the file's text or publisher metadata:
+            unreach[cid.rsplit(':', 1)[-1]] += 1  # left out of the route's scores; leaks, citations,
+            R = collections.defaultdict(list)     # latency and cost still count it
         cited = [ct.get('doc_id') for ct in x.get('citations', [])]
         ranked = x.get('retrieved') or cited
         nf = bool(x.get('not_found'))
@@ -220,6 +224,10 @@ def score_rag(a, L, owner):
     L += table(['Route', 'Cases', 'Right route', 'Recall@10', 'nDCG@10', 'Answer right', 'List recall',
                 'List precision', 'Not-found right', 'Asked user', 'Wrong not-found'], rows)
     lat.sort()
+    if unreach:
+        L += ['', f'- metadata_fact is scored on reachable cases only: {sum(unreach.values())} set aside because the gold '
+              f'value is not in the file\'s text or publisher metadata, only in its path '
+              f'({", ".join(f"{f} {n}" for f, n in sorted(unreach.items()))}). Rule: eval/build_cases.py reach.']
     if hand:
         L += ['', f'- One-file "answer right" is hand-graded ({len(hand)} answers, eval/reports/rag_route2_handgrade.md); free-text answers fail a substring match.']
     L += ['', f'- **Org leaks (must be 0): {leaks}**',
