@@ -26,3 +26,4 @@ out/perf/*
 !out/perf/projection_100k.md
 !out/rag_answers.jsonl
 !out/metadata.jsonl
+docs/WALKTHROUGH.md

@@ -113,9 +113,6 @@ export default function ResultsPage() {
       {r.rag ? (
         <>
           <div className="card"><Table rows={ragRows(Array.isArray(r.rag) ? r.rag : r.rag.by_route ?? [r.rag])} /></div>
-          {Array.isArray(r.rag_notes) && r.rag_notes.length > 0 && (
-            <div className="note">{r.rag_notes.map((n: string, i: number) => <div key={i}>{n.replace(/\*\*/g, '')}</div>)}</div>
-          )}
         </>
       ) : (
         <div className="note">The full RAG eval (right route, Recall@10, answer right, org leaks, bad citations, latency and cost per route) has not been run yet (pipeline/answer_eval.py, then eval/run_eval.py).</div>

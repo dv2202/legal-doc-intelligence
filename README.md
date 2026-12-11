@@ -6,7 +6,6 @@ A working prototype of a system that reads a large, mixed corpus of legal files,
 | --- | --- |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | the production design (100,000+ files, AWS) |
 | [Section 7](#7-prototype-vs-production-design) below | where this prototype differs from that design, and why |
-| [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) | a 10-minute demo script for the web UI |
 | [`eval/reports/latest.md`](eval/reports/latest.md) | the full eval report the numbers come from |
 | [`out/schema_decisions.md`](out/schema_decisions.md) | every schema decision the agent proposed and why code kept or rejected it |
 
