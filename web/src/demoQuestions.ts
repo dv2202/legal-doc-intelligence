@@ -17,15 +17,21 @@ export const DEMO_QUESTIONS: DemoQuestion[] = [
   },
   {
     label: 'Read one file',
-    question: 'In Criminal Miscellaneous No.27377 of 2012, what did the court order?',
+    question: 'In Criminal Miscellaneous No.27377 of 2012, what bail conditions did the court impose?',
     org: 'org_a',
-    expect: 'Finds the one file, reads it, cites the page.',
+    expect: 'Not a stored field: finds the one file, reads it, cites the page.',
   },
   {
     label: 'Search across files',
+    question: 'Which orders discuss bail for offences under the Excise Act?',
+    org: 'org_a',
+    expect: 'Hybrid search (BM25 + vectors, RRF), rerank, verified citations.',
+  },
+  {
+    label: 'Exact term',
     question: 'Which documents mention makhana?',
     org: 'org_a',
-    expect: 'Hybrid search (BM25 + vectors), rerank, verified citations.',
+    expect: 'Every file with the exact word (not top-k), each cited; no answer-writer call.',
   },
   {
     label: 'Every file in a set',

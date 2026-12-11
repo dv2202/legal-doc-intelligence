@@ -50,20 +50,32 @@ def _titles(org_id: str, doc_ids: list[str] | None = None) -> dict[str, str]:
         return {r["doc_id"]: str(r["value"]) for r in c.execute(q, args).fetchall()}
 
 
-def _doc_row(r: dict, titles: dict[str, str]) -> dict:
+def _ok_counts(org_id: str) -> dict[str, int]:
+    """doc_id -> number of fields stored with status ok (only documents that went through extraction)."""
+    with conn() as c:
+        rows = c.execute("""SELECT doc_id, count(*) FILTER (WHERE status='ok') AS n FROM metadata_values
+                            WHERE org_id=%s GROUP BY doc_id""", (org_id,)).fetchall()
+    return {r["doc_id"]: r["n"] for r in rows}
+
+
+def _doc_row(r: dict, titles: dict[str, str], ok: dict[str, int]) -> dict:
     pr = _parse_rows().get(r["key"], {})
     n = pr.get("n_pages")
     return {"doc_id": r["key"], "title": titles.get(r["key"]) or r["key"].rsplit("/", 1)[-1],
             "kind": r["kind"], "family": schemas.family_of_kind(r["kind"]),
-            "n_pages": int(n) if n and n.isdigit() else None}
+            "n_pages": int(n) if n and n.isdigit() else None,
+            "extracted": r["key"] in ok, "fields_ok": ok.get(r["key"], 0)}
 
 
 def search_docs(org_id: str, q: str, limit: int = 20) -> list[dict]:
     rows = primaries(org_id)
+    ok = _ok_counts(org_id)
     q = (q or "").strip()
     if not q:
-        rows = sorted(rows, key=lambda r: r["key"])[:: max(1, len(rows) // limit)][:limit]
-        return [_doc_row(r, _titles(org_id, [r["key"] for r in rows])) for r in rows]
+        # Default list: an even spread over extracted files, so the first click shows values.
+        pool = sorted((r for r in rows if r["key"] in ok), key=lambda r: r["key"]) or sorted(rows, key=lambda r: r["key"])
+        rows = pool[:: max(1, len(pool) // limit)][:limit]
+        return [_doc_row(r, _titles(org_id, [r["key"] for r in rows]), ok) for r in rows]
     titles = _titles(org_id)
     ql = q.lower()
     scored = []
@@ -78,8 +90,8 @@ def search_docs(org_id: str, q: str, limit: int = 20) -> list[dict]:
             s = max(s, 80.0)
         if s >= 70:
             scored.append((s, r))
-    scored.sort(key=lambda x: (-x[0], x[1]["key"]))
-    return [_doc_row(r, titles) for _, r in scored[:limit]]
+    scored.sort(key=lambda x: (-x[0], x[1]["key"] not in ok, x[1]["key"]))
+    return [_doc_row(r, titles, ok) for _, r in scored[:limit]]
 
 
 def _fields_of(row) -> dict:

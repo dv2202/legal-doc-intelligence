@@ -137,7 +137,8 @@ WORD = re.compile(r'[a-z][a-z-]{6,}')
 def rag(a):
     rows = load_sample(a.sample)
     rnd = random.Random(a.seed)
-    prims = {r['key']: r for r in rows if r['is_primary'] == '1' and r['split'] == 'test'}
+    prims = {r['key']: r for r in rows if r['is_primary'] == '1' and r['split'] == a.split}
+    every = {r['key']: r for r in rows if r['is_primary'] == '1'}       # the whole index, both splits
     meta = {}
     if a.metadata and os.path.exists(a.metadata):
         for line in open(a.metadata):
@@ -161,9 +162,18 @@ def rag(a):
     silver = collections.defaultdict(dict)
     for d, r in prims.items():
         silver[d] = path_labels(r['source'], d)
+    # a title shared by several files in the org cannot name one file: asking "which one?" is then right,
+    # so such titles are not used for single-file questions
+    title_n = collections.Counter()
+    for d, m in meta.items():
+        if d in every and title_of(d):
+            title_n[(every[d]['org'], ' '.join(str(title_of(d)).lower().split()))] += 1
+    def unique_title(d):
+        t = title_of(d)
+        return t and title_n[(prims[d]['org'], ' '.join(str(t).lower().split()))] == 1
     r1 = []
     for d in texts:
-        title = title_of(d)
+        title = title_of(d) if unique_title(d) else None
         for field, value in silver[d].items():
             if title and field in FIELD_WORDS and field not in ('year',):
                 r1.append(dict(case_id=f'r1:{d}:{field}', route='metadata_fact', org=prims[d]['org'],
@@ -172,15 +182,18 @@ def rag(a):
     rnd.shuffle(r1)
     cases += r1[:a.per_route]
 
-    # route 3: rare terms, optionally inside one kind (metadata filter + search)
+    # route 3: rare terms, optionally inside one kind (metadata filter + search).
+    # Gold = every indexed file of the org with the term, from either split: the index holds both, so a
+    # dev file that mentions the word is a right answer too (gold built from test files alone missed them).
     df = collections.defaultdict(set)
-    for d, t in texts.items():
-        for w in set(WORD.findall(t.lower())):
-            df[(prims[d]['org'], w)].add(d)
+    for d, r in every.items():
+        t = texts.get(d) if d in texts else doc_text(a.parsed, d)
+        for w in set(WORD.findall((t or '').lower())):
+            df[(r['org'], w)].add(d)
     r3 = []
     for (org, w), docs in df.items():
-        if 2 <= len(docs) <= 5:
-            kinds = collections.Counter(prims[d]['kind'] for d in docs)
+        if 2 <= len(docs) <= 5 and any(d in prims for d in docs):
+            kinds = collections.Counter(every[d]['kind'] for d in docs)
             kind, n = kinds.most_common(1)[0]
             if n >= 2 and n == len(docs):
                 q = f'Which {kind} documents mention "{w}"?'
@@ -218,8 +231,14 @@ def rag(a):
                           gold_docs=[], expect_not_found=True))
 
     # isolation: ask org_a about something only org_b owns
+    # only things org_a does not have itself: a title or word org_a also has is a fair answer for org_a
+    def absent_in_a(c):
+        if c['route'] == 'search':
+            return not df.get(('org_a', c['case_id'].rsplit(':', 1)[-1]))
+        t = title_of(c['gold_docs'][0])
+        return not title_n[('org_a', ' '.join(str(t).lower().split()))]
     iso = [c for c in cases if c['route'] in ('metadata_fact', 'search') and c['gold_docs']
-           and all(prims[d]['org'] == 'org_b' for d in c['gold_docs'])]
+           and all(every[d]['org'] == 'org_b' for d in c['gold_docs']) and absent_in_a(c)]
     for c in iso[:30]:
         cases.append(dict(case_id='iso:' + c['case_id'], route='isolation', org='org_a',
                           question=c['question'], gold_docs=[], expect_not_found=True,
@@ -252,6 +271,7 @@ def main():
     r.add_argument('--out', default='eval/cases')
     r.add_argument('--per-route', type=int, default=60)
     r.add_argument('--seed', type=int, default=7)
+    r.add_argument('--split', default='test', choices=['dev', 'test'])
     a = ap.parse_args()
     stage1(a) if a.cmd == 'stage1' else rag(a)
 

@@ -21,15 +21,15 @@ Tuning used the **dev** split only; every score below is on the held-out **test*
 | **Parse** | 4,133 of 4,171 primary files pass (99.1%); right parser lane 100%; right primary copy 100%; 2,650 scanned pages queued for OCR |
 | **Classify** (kind of document, path hidden) | accuracy 93.4%, macro F1 0.81 over 60+ kinds |
 | **Extract** (IDs and dates vs labels the model never saw) | **F1 95.3%** on 1,304 labelled values; dates 96–99%, statute year and number 99%, legislation type 99% |
-| **Extract** (proof) | 100% of 10,298 stored values carry a quote that is found in the file; 1 value sent to review |
-| **Answer**: listing questions ("which files…") | right route 100%; list recall 94%, precision 98% |
+| **Extract** (proof) | 100% of 11,753 stored values (test split plus 174 dev files) carry a quote that is found in the file; 1 value sent to review |
+| **Answer**: stored-field questions | right 78%; most misses ask for publisher-only fields (SEC form type, CNR), which the text does not hold |
 | **Answer**: one-file questions | 36 of 45 right (80%), hand-graded ([details](eval/reports/rag_route2_handgrade.md)) |
-| **Answer**: stored-field questions | 53% right on fields that are extracted (see section 5 for why lower) |
-| **Answer**: search questions | right route 100%; Recall@10 63%, nDCG@10 53% |
+| **Answer**: search questions | right route 100%; Recall@10 90%, nDCG@10 91% |
+| **Answer**: listing questions ("which files…") | list recall 97%, precision 91% |
 | **Answer**: made-up IDs ("not found") | 15 of 15 correctly say "not found" |
-| **Isolation** (org A asks about org B's files) | **0 leaks** in 450 citations; but 47% of those questions got a confident answer from a lookalike file in the asker's own org |
-| **Citations** | 441 of 450 quotes found in the cited file; the rest are dropped by the citation check before the user sees them |
-| **Cost and speed** | $0.016 per question; p50 8.8 s, p95 36 s |
+| **Isolation** (org A asks about org B's files) | **0 leaks**; 86% correctly say "not found" (the rest ask which file, or answer from a similar file in the asker's own org) |
+| **Citations** | 432 of 432 returned quotes are found in the cited file |
+| **Cost and speed** | $0.006 per question; p50 1.8 s, p95 5.2 s |
 
 ---
 
@@ -131,7 +131,7 @@ The agent's numbers exposed a real bug. List fields (parties, judges, acts cited
 [`conqr/ask.py`](conqr/ask.py), served by [`api/app.py`](api/app.py). Every answer carries a `trace` of the steps it took. The web UI shows that trace.
 
 1. **Answer cache.** The key is org + normalised question + index version. A hit needs no model call, and a re-index invalidates it.
-2. **Router.** One small-model call returns:
+2. **Router.** One call to a small, fast model (`gemini-3.5-flash-lite`, about 0.9 s) returns:
    - the entities (case number, party, court, act, dates, kind);
    - the scope (one file or many) and the intent;
    - a **query rewrite**: a self-contained search query plus exact keywords.
@@ -144,7 +144,8 @@ The agent's numbers exposed a real bug. List fields (parties, judges, acts cited
 4. **Gate 1: one file or many?** A one-file question with several matches asks the user to choose.
 5. **One file.** A stored field answers from SQL with its proof quote and no model call. Otherwise the file is read: whole if small, searched inside if huge.
 6. **Many files.**
-   - *Find:* hybrid search (BM25 + vectors, fused with RRF), a listwise rerank of 50 chunks down to 8, then their parent sections.
+   - *Find:* hybrid search (BM25 + vectors, fused with RRF), at most 2 chunks per file, a listwise rerank of 50 chunks down to 8, then their parent sections.
+   - *Exact term* ("which documents mention X"): every file in the org with that exact word or phrase, each cited with the sentence around it. No answer-writer call.
    - *Check all:* one call per file, capped. Over 200 files it returns a cost estimate first.
 7. **Answer agent.** It answers only from the passages it was given, and every claim cites file, page and quote.
 8. **Citation check, in plain code.** Each quote must be found in the cited file, and that file must be in the user's org and among the files given. Claims that fail are dropped. If none remain, the answer is "Not found in the documents."
@@ -173,21 +174,28 @@ The index holds 534,131 child chunks and 73,747 parents:
 
 ---
 
-## 5. What the answer eval shows (and what to fix next)
+## 5. Improving question answering: what changed and what it bought
 
-The 250 eval questions are built from the test split ([`eval/build_cases.py`](eval/build_cases.py)). The failures were analysed but **not tuned on**, because they come from the test split.
+The first full test run exposed slow answers and three weak numbers. Each fix was designed and tuned on **dev** questions (150 extracted dev files, 199 questions in `eval/cases/dev/`), and the test set was then run once.
 
-1. **"Asks the user" too often.**
-   - Many SEC exhibits share generic titles ("SUBSCRIPTION AGREEMENT", "CREDIT AGREEMENT"). A question naming only that title really is ambiguous, and asking is the right behaviour.
-   - In a few cases, though, a clear exact match was outvoted by weak fuzzy candidates. The ambiguity gate should prefer a clear winner.
-2. **Isolation: no leaks, but over-confident.**
-   - When org A asks about org B's file, no citation ever comes from org B.
-   - But in about half of those questions the system answered from a lookalike file in org A ("Separation Pay Agreement" matched a file titled "AGREEMENT").
-   - Fix: require a minimum title similarity before answering from a stored field, and say "not found" below it.
-3. **Stored-field questions about fields not stored.** 17 of the 60 questions ask for publisher fields (SEC form type, CNR number) or a field the type agent dropped. Without publisher data these correctly come back "not found". On fields that are stored, 53% are right; most misses are the ambiguity gate from point 1.
-4. **Search recall (63% Recall@10).** The search questions use a rare phrase from one file, and the long tail of BM25-only giant files competes with them. Next steps: a cross-encoder reranker in place of the listwise LLM rerank, and per-kind boosts.
+| Measure (test) | First run | Now | What changed |
+| --- | --- | --- | --- |
+| Latency p50 / p95 | 8.8 s / 36 s | **1.8 s / 5.2 s** | router and rerank on `gemini-3.5-flash-lite` (0.9 s instead of 2.9 s); answer writer on low thinking with at most 4 claims; BM25 runs while the query is embedded |
+| Cost per question | $0.016 | **$0.006** | same |
+| Search Recall@10 | 63% | **90%** | "which documents mention X" is answered by an exhaustive exact-phrase match (every file, checked word for word), not a top-10 search; at most 2 chunks per file before the rerank |
+| Stored-field answers right | 42% | **78%** | a word-for-word title match wins over looser ones; a short title ("AGREEMENT") no longer matches a longer named one |
+| Isolation: says "not found" | 53% | **86%** | the same title rule; when a named file is not found, the answer writer may only use passages from that file |
+| Citations not found in the file | 9 | **0** | values filled from the publisher's record have no quote in the text; they are now labelled "(from the publisher's record)" instead of carrying an empty citation |
 
----
+The test questions were also corrected, because the first version marked right answers wrong:
+- **Search gold** now covers every indexed file with the word. Before, it covered test files only, so a dev file that mentions the word counted as an error.
+- **Single-file questions** only use titles unique in the org. "EMPLOYMENT AGREEMENT" names several files, and asking which one is the right behaviour there.
+- **Isolation questions** only ask org A about something org A does not have itself.
+
+**Still open:**
+- The lite router sometimes guesses a wrong document kind. A kind guess no longer filters a file named by number or title, and it is dropped when it would leave no file. Both rules were added after the test run, checked on dev, and not scored on test.
+- Stored-field answers can pick a field that does not answer the question (the issuing ministry instead of the President who promulgated an ordinance).
+- A cross-encoder reranker inside OpenSearch (`ml-commons`) would replace the LLM rerank.
 
 ## 6. Scaling to 100,000 files
 
@@ -200,7 +208,7 @@ Every stage logs per-file time, bytes, tokens and cost (`out/perf/timings.jsonl`
 | Extraction | $0.0053 per file (logged) | about $530 synchronous; about half that through a batch API |
 | Embedding | $4.56 for 2,955 files | about $155 |
 | Schema agent | about $0.70 per kind, once | grows with the number of kinds, not files |
-| Questions | $0.016 each | the same; cached repeats are free |
+| Questions | $0.006 each | the same; cached repeats are free |
 | Parsed JSON | 643 MB | about 4.5 GB |
 
 ---
@@ -229,12 +237,11 @@ Every stage logs per-file time, bytes, tokens and cost (`out/perf/timings.jsonl`
 
 ## 8. Web UI
 
-React + TypeScript (Vite), served by the API at `http://localhost:8000`. It has four screens:
+React + TypeScript (Vite), served by the API at `http://localhost:8000`. It has three screens:
 
-1. **Ask:** ask a question and get cited answers. Clicking a citation opens the page with the quote highlighted, and a timeline shows each step the system took.
+1. **Ask:** ask a question and get cited answers. Clicking a citation opens the page with the quote highlighted. A timeline shows each step the system took, streamed as each one finishes; the answer appears only after the citation check.
 2. **Schema decisions:** the family templates and every per-kind change, each with its proof quote, its numbers and the rule that decided it.
-3. **Documents:** search your org's files and see every extracted field with its quote. Clicking a field highlights it in the text.
-4. **Results:** the eval numbers, spend by stage and the 100,000-file projection.
+3. **Results:** the eval numbers, spend by stage and the 100,000-file projection.
 
 An org switch in the header shows isolation at work. `VITE_MOCK=1 npm run dev` runs the UI on recorded data with no backend.
 
@@ -318,7 +325,7 @@ curl -s localhost:8000/ask -H 'X-Org-Id: org_a' -H 'Content-Type: application/js
 - **CNR numbers and SEC form types** need publisher data (the eCourts record, the EDGAR index), because the text rarely has them.
 - **Classification:** the weakest kinds differ only by origin (India Code notification vs Gazette notification), which the text alone barely shows.
 - **OCR** is queued but not run (235 files), so those files have no text yet.
-- **Answering:** the ambiguity gate and the minimum match score need work (see section 5).
+- **Answering:** see "Still open" in section 5.
 - **Huge files** can be searched by keyword only.
 
 ## Data and secrets

@@ -67,14 +67,15 @@ models:                     # Gemini stands in for the self-hosted and frontier 
   classifier: {model: gemini-3.8-flash, thinking: low}
   extractor: {model: gemini-3.8-flash, thinking: low}
   extractor_retry: {model: gemini-3.8-flash, thinking: high}
-  planner: {model: gemini-3.8-flash, thinking: low}
+  planner: {model: gemini-3.5-flash-lite, thinking: minimal}   # router + rerank: measured 0.8-1.0 s vs 2.4-3.7 s on 3.8-flash
   schema_agent: {model: gemini-3.8-flash, thinking: high}
-  answer_writer: {model: gemini-3.8-flash, thinking: high}
+  answer_writer: {model: gemini-3.8-flash, thinking: low}    # extractive answering; high added ~7 s for little gain
   concurrency: 24            # parallel API calls
   request_timeout_s: 90      # per request; a stalled call is retried instead of hanging
   max_retries: 6
   pricing_usd_per_mtok:      # verify on ai.google.dev/gemini-api/docs/pricing; thinking billed as output
     gemini-3.8-flash: {input: 0.75, output: 3.75}
+    gemini-3.5-flash-lite: {input: 0.75, output: 3.75}   # price not verified: set to the flash price as an upper bound
     gemini-embedding-001: {input: 0.15, output: 0.0}
   embed_limits_per_min: {requests: 2400, tokens: 800000}   # project limits are 3K texts / 1M tokens; stay 20% under
 
@@ -129,6 +130,11 @@ rag:
   vector_k: 50
   rerank_top_n: 50
   writer_top_n: 8
+  max_chunks_per_doc: 2      # search pool: at most this many chunks per file before the rerank
+  mention_max_docs: 500      # "which documents mention X": exhaustive phrase match, up to this many files
+  mention_max_chunks: 2000   # chunks scanned for the exact phrase (stemmed match first, then exact)
+  mention_cite_max: 30       # of those, how many are listed and cited
+  title_tie_margin: 2        # title matches within this many points of the best are treated as ties
   rrf_k: 60
   cache: true               # exact answer cache: org + normalised question + index version
   one_file_max_chars: 60000  # one-file questions: whole text to the answer agent below this, else search inside

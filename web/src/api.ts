@@ -16,7 +16,7 @@ export interface AskResponse {
   plan?: Plan; filter?: Record<string, unknown>; trace?: TraceStep[]; error?: string
 }
 export interface OrgInfo { org_id: string; files?: number }
-export interface DocHit { doc_id: string; title: string; kind: string; family: string; n_pages: number | null }
+export interface DocHit { doc_id: string; title: string; kind: string; family: string; n_pages: number | null; extracted?: boolean; fields_ok?: number }
 export interface DocField {
   name: string; layer: 'core' | 'family' | 'type' | 'older schema' | string; value: unknown
   quote: string | null; page: number | null
@@ -90,6 +90,38 @@ export const api = {
   async ask(question: string): Promise<AskResponse> {
     if (MOCK) { await delay(900); return (await mocks()).mockAsk(question, getOrg()) }
     return call('/ask', { method: 'POST', body: JSON.stringify({ question }) })
+  },
+  /** Streams each pipeline step as it finishes (server-sent events), then returns the checked answer.
+   *  The answer arrives only whole, after the citation check. Falls back to /ask in mock mode. */
+  async askStream(question: string, onStep: (s: TraceStep) => void): Promise<AskResponse> {
+    if (MOCK) return api.ask(question)
+    const res = await fetch(BASE + '/ask/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Org-Id': getOrg() },
+      body: JSON.stringify({ question }),
+    })
+    if (!res.ok || !res.body) throw new ApiError(res.status, res.statusText)
+    const reader = res.body.getReader()
+    const dec = new TextDecoder()
+    let buf = ''
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buf += dec.decode(value, { stream: true })
+      let i: number
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const chunk = buf.slice(0, i)
+        buf = buf.slice(i + 2)
+        const ev = /^event: (.+)$/m.exec(chunk)?.[1]
+        const data = /^data: (.+)$/m.exec(chunk)?.[1]
+        if (!ev || !data) continue
+        const obj = JSON.parse(data)
+        if (ev === 'step') onStep(obj as TraceStep)
+        else if (ev === 'answer') return obj as AskResponse
+        else if (ev === 'error') throw new ApiError(500, obj.error)
+      }
+    }
+    throw new ApiError(500, 'stream ended without an answer')
   },
   async orgs(): Promise<OrgInfo[]> {
     if (MOCK) return [{ org_id: 'org_a', files: 2432 }, { org_id: 'org_b', files: 1739 }]

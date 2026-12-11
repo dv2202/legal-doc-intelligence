@@ -6,6 +6,10 @@ export const pct = (v: number | null | undefined, digits = 0) =>
 export const usd = (v: number | null | undefined) =>
   v === null || v === undefined ? '—' : v < 0.01 && v > 0 ? `$${v.toFixed(4)}` : `$${v.toFixed(2)}`
 
+/** Step durations in one unit (seconds) so a column of them reads at a glance. */
+export const secs = (v: number | null | undefined) =>
+  v === null || v === undefined ? '—' : v < 10 ? '<0.01 s' : `${(v / 1000).toFixed(v < 1000 ? 2 : 1)} s`
+
 export const ms = (v: number | null | undefined) =>
   v === null || v === undefined ? '—' : v < 1000 ? `${Math.round(v)} ms` : `${(v / 1000).toFixed(1)} s`
 

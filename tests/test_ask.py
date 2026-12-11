@@ -93,9 +93,12 @@ def main():
     check("metadata_fact cites the stored quote", r["citations"] and r["citations"][0]["quote"] == fx["quote"])
     check("metadata_fact costs nothing", r["cost_usd"] == 0.0, r["cost_usd"])
 
-    # --- gate: single + several matches -> ask_user
+    # --- gate: single + several matches -> ask_user (a year with at least two such files in the org)
+    hc = "Indian High Court judgment / order"
+    busy_year = next(y for y in [fx["order_date"][:4]] + [str(y) for y in range(2025, 1990, -1)]
+                     if len(ask.metadata_filter(ORG, {"kind": hc, "year": y})[0] or ()) >= 2)
     stub_router({"scope": "single", "intent": "question",
-                 "entities": {"kind": "Indian High Court judgment / order", "year": fx["order_date"][:4]}})
+                 "entities": {"kind": hc, "year": busy_year}})
     r = ask.ask("summarise it", ORG, use_cache=False)
     check("single + many matches -> ask_user", r["route"] == "ask_user" and r["asked_user"], r["route"])
 
@@ -135,6 +138,17 @@ def main():
     check("cache miss for another index version", ask.cache_get(ORG, "what is the date?", "test-index-v1") is None)
     with conn() as c:
         c.execute("DELETE FROM answer_cache WHERE index_version=%s", (iv,))
+
+    # --- "which documents mention X" goes to the exhaustive phrase list; titles need most words in common
+    check("mention phrase from quotes", ask.mention_phrase('Which documents mention "monopoly"?', {"intent": "find"}) == "monopoly")
+    check("no mention phrase for other finds", ask.mention_phrase("Which orders grant bail?", {"intent": "find"}) is None)
+    check("short title does not match a longer named title",
+          ask.strict_ratio("separation pay agreement", "agreement") < 85)
+    stub_router({"scope": "many", "intent": "find", "entities": {}, "search_query": "x", "keywords": "makhana"})
+    r = ask.ask('Which documents mention "makhana"?', ORG, use_cache=False)
+    check("mention -> exhaustive list, no model call", r["route"] == "search" and r["cost_usd"] == 0.0 and r["retrieved"],
+          (r["route"], r["cost_usd"]))
+    check("mention citations all in the org", all(ask._owner_ok(ORG, c["doc_id"]) for c in r["citations"]))
 
     print(f"\n{'ALL PASSED' if not FAILS else f'{len(FAILS)} FAILED: {FAILS}'}")
     sys.exit(1 if FAILS else 0)

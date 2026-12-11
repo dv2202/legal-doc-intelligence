@@ -7,6 +7,7 @@ callers cannot leave it out and a model never builds a query.
 """
 import os
 import threading
+from concurrent.futures import ThreadPoolExecutor
 
 from opensearchpy import OpenSearch, helpers
 
@@ -127,8 +128,11 @@ def hybrid(org_id: str, query: str, *, k: int | None = None, doc_ids=None, kinds
     """
     rc = cfg()["rag"]
     k = k or rc["rerank_top_n"]
-    lex = bm25(org_id, keywords or query, rc["bm25_k"], doc_ids, kinds)
-    qv = llm.embed([query], task="RETRIEVAL_QUERY", stage="query_embed", run_id=run_id)[0]
+    # BM25 runs while the query is embedded (the embedding call is the slow part)
+    with ThreadPoolExecutor(2) as ex:
+        f_lex = ex.submit(bm25, org_id, keywords or query, rc["bm25_k"], doc_ids, kinds)
+        qv = llm.embed([query], task="RETRIEVAL_QUERY", stage="query_embed", run_id=run_id)[0]
+        lex = f_lex.result()
     vec = knn(org_id, qv, rc["vector_k"], doc_ids, kinds)
     rrf_k = rc.get("rrf_k", 60)
     fused: dict[str, dict] = {}
@@ -141,6 +145,33 @@ def hybrid(org_id: str, query: str, *, k: int | None = None, doc_ids=None, kinds
     for h in out:
         h.pop("_score", None)
         assert h["org_id"] == org_id            # defence in depth: never return another org's chunk
+    return out
+
+
+def phrase_docs(org_id: str, phrase: str, *, doc_ids=None, kinds=None, max_docs: int = 500,
+                exact: bool = True) -> list[dict]:
+    """Every file in the org whose text contains `phrase`, one chunk per file, best first.
+
+    For "which documents mention X": the answer is every such file, so this is exhaustive, not top-k.
+    The text field is stemmed ("supportability" -> "support"), so with exact=True each chunk must also contain
+    the phrase as written (whole words, any case).
+    """
+    import re
+    _, alias, _ = names()
+    body = {"size": cfg()["rag"].get("mention_max_chunks", 2000), "_source": SRC,
+            "query": {"bool": {"filter": _filters(org_id, doc_ids, kinds),
+                               "must": [{"match_phrase": {"text": phrase}}]}}}
+    pat = re.compile(r"(?<![\w])" + r"\s+".join(map(re.escape, phrase.split())) + r"(?![\w])", re.I)
+    out, seen = [], set()
+    for h in client().search(index=alias, body=body)["hits"]["hits"]:
+        x = h["_source"]
+        assert x["org_id"] == org_id
+        if x["doc_id"] in seen or (exact and not pat.search(x["text"])):
+            continue
+        seen.add(x["doc_id"])
+        out.append(x | {"_score": h["_score"]})
+        if len(out) >= max_docs:
+            break
     return out
 
 

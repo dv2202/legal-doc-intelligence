@@ -1,7 +1,7 @@
 import { ArrowUp, FileText } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { api, type AskResponse, type Citation } from '../api.ts'
+import { api, type AskResponse, type Citation, type TraceStep } from '../api.ts'
 import { CitationDrawer } from '../components/CitationDrawer.tsx'
 import { RouteBadge } from '../components/RouteBadge.tsx'
 import { Trace, TraceSkeleton } from '../components/Trace.tsx'
@@ -24,6 +24,7 @@ export default function AskPage() {
   const [asked, setAsked] = useState<{ q: string; org: string } | null>(null)
   const [res, setRes] = useState<AskResponse | null>(null)
   const [busy, setBusy] = useState(false)
+  const [live, setLive] = useState<TraceStep[]>([])
   const [err, setErr] = useState<string | null>(null)
   const [cite, setCite] = useState<Citation | null>(null)
   const closeCite = useCallback(() => setCite(null), [])
@@ -33,10 +34,10 @@ export default function AskPage() {
   const run = async (question: string, asOrg?: string) => {
     if (!question.trim() || busy) return
     if (asOrg && asOrg !== org) setOrg(asOrg)
-    setQ(question); setBusy(true); setErr(null); setRes(null)
+    setQ(question); setBusy(true); setErr(null); setRes(null); setLive([])
     setAsked({ q: question, org: asOrg ?? org })
     try {
-      const r = await api.ask(question)
+      const r = await api.askStream(question, (st) => setLive((xs) => [...xs, st]))
       setRes(r)
       if (r.error) setErr(friendly(r.error))
     } catch (e) {
@@ -126,7 +127,11 @@ export default function AskPage() {
           </div>
           <div className="card">
             <div className="card-head"><h2>How this was answered</h2></div>
-            {busy ? <TraceSkeleton /> : res ? <Trace res={res} /> : <div className="empty small">No trace.</div>}
+            {busy
+              ? (live.length
+                  ? <><Trace res={{ trace: live } as AskResponse} /><div className="step skip"><div className="step-title muted">Working…</div><div className="skel" style={{ width: '50%' }} /></div></>
+                  : <TraceSkeleton />)
+              : res ? <Trace res={res} /> : <div className="empty small">No trace.</div>}
           </div>
         </div>
       )}

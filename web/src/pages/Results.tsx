@@ -43,6 +43,32 @@ function Table({ rows, cols }: { rows: Any[] | undefined; cols?: string[] }) {
   )
 }
 
+/** One row per route: retrieval columns plus the single outcome metric that route is graded on. */
+const OUTCOME: Record<string, [string, string]> = {
+  metadata_fact: ['Answer right', 'answer right'],
+  one_file: ['Answer right', 'answer right'],
+  search: ['Recall@10', 'right file in top 10'],
+  list_all: ['List recall', 'files listed'],
+  ask_user: ['Asked user', 'asked to clarify'],
+  not_found: ['Not-found right', 'said not found'],
+  isolation: ['Not-found right', 'no other-org data'],
+}
+const dash = (v: unknown) => (v === undefined || v === null || v === '' ? '—' : v)
+function ragRows(rows: Any[]): Any[] {
+  return rows.map((x) => {
+    const [col, what] = OUTCOME[x['Route']] ?? ['Answer right', '']
+    return {
+      Route: x['Route'],
+      Cases: x['Cases'],
+      'Right route': x['Right route'],
+      'Recall@10': dash(x['Recall@10']),
+      'nDCG@10': dash(x['nDCG@10']),
+      Outcome: dash(x[col]),
+      'Graded on': what,
+    }
+  })
+}
+
 export default function ResultsPage() {
   const [r, setR] = useState<ResultsResponse | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -61,8 +87,6 @@ export default function ResultsPage() {
   const passed = num(parse['Parsed (pass)'])
   const passRate = prim && passed !== null ? passed / prim : null
   const f1 = num(cls['Macro F1'])
-  const costs: Any[] = r.cost_by_stage ?? []
-  const maxCost = Math.max(...costs.map((c) => c.usd || 0), 0.0001)
 
   return (
     <>
@@ -82,13 +106,13 @@ export default function ResultsPage() {
         <Tile label="Extraction F1 vs path labels" value={pct(ex.in_schema_f1 ?? ex.overall_f1, 1)} target="85%" hint={ex.in_schema_f1 != null ? `IDs and dates in the file's schema · ${pct(ex.overall_f1, 1)} incl. publisher-only fields` : 'IDs and dates'} good={num(ex.in_schema_f1 ?? ex.overall_f1) === null ? null : (ex.in_schema_f1 ?? ex.overall_f1) >= 0.85} />
         <Tile label="Values that follow from their quote" value={pct(trust.value_in_quote?.rate ?? trust.value_in_quote, 1)} />
         <Tile label="Pages waiting for OCR" value={fmt(ocr.pages)} hint={`${fmt(ocr.files)} files · about ${usd(ocr.est_usd)}`} />
-        <Tile label="Files indexed" value={`${fmt(idx.files_indexed)} / ${fmt(idx.primaries)}`} hint={idx.files_indexed >= idx.primaries ? 'all primary files' : 'indexing in progress'} />
+        <Tile label="Files indexed" value={`${fmt(idx.files_indexed)} / ${fmt(idx.primaries)}`} hint={idx.files_indexed >= idx.primaries ? `all primary files · the other ${fmt(5007 - idx.primaries)} of 5,007 are twins, originals or zip members` : 'indexing in progress'} />
       </div>
 
       <h2 className="section-title">Question answering</h2>
       {r.rag ? (
         <>
-          <div className="card"><Table rows={Array.isArray(r.rag) ? r.rag : r.rag.by_route ?? [r.rag]} /></div>
+          <div className="card"><Table rows={ragRows(Array.isArray(r.rag) ? r.rag : r.rag.by_route ?? [r.rag])} /></div>
           {Array.isArray(r.rag_notes) && r.rag_notes.length > 0 && (
             <div className="note">{r.rag_notes.map((n: string, i: number) => <div key={i}>{n.replace(/\*\*/g, '')}</div>)}</div>
           )}
@@ -101,26 +125,11 @@ export default function ResultsPage() {
         <div>
           <h2 className="section-title">Parsing</h2>
           <div className="card"><KVTable obj={parse} /></div>
-          <h2 className="section-title">Edge cases</h2>
-          <div className="card"><Table rows={parse.edge_cases} /></div>
         </div>
         <div>
           <h2 className="section-title">Extraction vs labels the model never saw</h2>
           <div className="card"><Table rows={ex.per_field} cols={['field', 'precision', 'recall', 'f1', 'files']} /></div>
-          <h2 className="section-title">Classification: weakest types</h2>
-          <div className="card"><Table rows={(cls.weakest ?? []).slice(0, 8)} /></div>
         </div>
-      </div>
-
-      <h2 className="section-title">Spend so far, by stage {num(r.cost_total_usd) !== null ? `· total ${usd(r.cost_total_usd)}` : ''}</h2>
-      <div className="card card-pad">
-        {costs.slice(0, 16).map((c) => (
-          <div className="hbar" key={c.stage}>
-            <span className="mono">{c.stage}</span>
-            <span className="track"><i style={{ width: `${((c.usd || 0) / maxCost) * 100}%` }} /></span>
-            <span style={{ textAlign: 'right' }}>{usd(c.usd)}</span>
-          </div>
-        ))}
       </div>
 
       <h2 className="section-title">100,000 files</h2>

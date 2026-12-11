@@ -1,12 +1,11 @@
 # Web UI
 
-React + TypeScript (Vite) front end for the prototype. Four screens:
+React + TypeScript (Vite) front end for the prototype. Three screens:
 
 | Screen | Route | What it shows |
 | --- | --- | --- |
 | Ask | `/#/` | question → cited answer; click a citation to see the quote on its page; "How this was answered" trace (cache, router, metadata filter, gates, hybrid search, citation check, cost) |
 | Schema decisions | `/#/schemas` | family templates (written by people), per-type changes proposed by the type agent with proof quotes and test numbers, accepted or rejected by code; before/after the list-field fix |
-| Documents | `/#/docs` | one file's stored metadata (value, status, page, layer) next to its text; click a field to highlight its quote |
 | Results & scale | `/#/results` | eval numbers against targets, spend by stage, OCR queue, 100,000-file projection |
 
 The org switch in the header sets the `X-Org-Id` header on every request (in production the API gateway sets it from SSO). Hash routing is used because `/schemas`, `/results` and `/doc` are API paths on the same server.
@@ -37,7 +36,7 @@ Deep link that asks straight away: `http://localhost:8000/#/?q=Which%20documents
 
 - `src/api.ts`: typed client for the contract in `../docs/API.md`
 - `src/demoQuestions.ts`: the sample-question chips (edit before a demo)
-- `src/pages/`: the four screens; `src/components/`: trace timeline, citation drawer, quote highlighting
+- `src/pages/`: the three screens; `src/components/`: trace timeline, citation drawer, quote highlighting
 - `src/mocks/`: snapshots of `/schemas`, `/results`, `/docs/search`, `/doc` and scripted `/ask` answers mirroring real smoke-test runs
 
 Refresh the snapshots with the backend running:

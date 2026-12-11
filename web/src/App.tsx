@@ -3,7 +3,6 @@ import { NavLink, Route, Routes } from 'react-router-dom'
 import { api, MOCK, type Health } from './api.ts'
 import { ORGS, useOrg } from './org.tsx'
 import AskPage from './pages/Ask.tsx'
-import DocsPage from './pages/Docs.tsx'
 import ResultsPage from './pages/Results.tsx'
 import SchemasPage from './pages/Schemas.tsx'
 
@@ -34,7 +33,6 @@ export default function App() {
           <nav className="nav">
             <NavLink to="/" end>Ask</NavLink>
             <NavLink to="/schemas">Schema decisions</NavLink>
-            <NavLink to="/docs">Documents</NavLink>
             <NavLink to="/results">Results &amp; scale</NavLink>
           </nav>
           <span className="spacer" />
@@ -49,7 +47,6 @@ export default function App() {
         <Routes>
           <Route path="/" element={<AskPage />} />
           <Route path="/schemas" element={<SchemasPage />} />
-          <Route path="/docs" element={<DocsPage />} />
           <Route path="/results" element={<ResultsPage />} />
           <Route path="*" element={<AskPage />} />
         </Routes>

@@ -113,15 +113,22 @@ export function Trace({ res }: { res: AskResponse }) {
   }
   return (
     <div className="trace">
-      {steps.map((s, i) => (
+      {steps.map((s, i) => {
+        const total = s.step === 'total' ? ((s.detail as D | null)?.latency_ms as number | undefined) : undefined
+        return (
         <div className="step" key={i}>
-          <div className="step-title">{TITLES[s.step] ?? s.step}<span className="ms">{s.ms !== undefined && s.ms !== null ? ms(s.ms) : ''}</span></div>
+          <div className="step-title">{TITLES[s.step] ?? s.step}
+            <span className="ms" title="time this step took (Total: the whole answer)">
+              {total !== undefined ? ms(total) : s.ms !== undefined && s.ms !== null ? ms(s.ms) : ''}
+            </span>
+          </div>
           <div className="step-body">{body(s)}</div>
           {s.detail && Object.keys(s.detail).length > 0 && (
             <details><summary>details</summary><pre>{JSON.stringify(s.detail, null, 1)}</pre></details>
           )}
         </div>
-      ))}
+        )
+      })}
     </div>
   )
 }
